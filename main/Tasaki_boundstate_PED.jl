@@ -670,3 +670,4 @@ function two_magnon_spectrum(Umesh, energies, states, table, ωlims; δ=0.01)
     return spectrums
 end
 ;
+# test

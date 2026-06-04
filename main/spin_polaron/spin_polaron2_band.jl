@@ -1,0 +1,142 @@
+using LinearAlgebra: eigen, Hermitian
+using LaTeXStrings
+import PythonPlot as plt
+include("../Tasaki_boundstate_PED.jl")
+
+function spin_polaron2_band( ; Nb=24, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
+    println("=====================================================")
+    println("Calculating spin polaron band with parameters:")
+    println("Nb = $Nb   δ = $δ    Δ = $Δ    U = $U")
+    println("=====================================================")
+
+    # Prepare the energies and Umesh for bound state PED calculation
+    energies = zeros(2, Nb, 2)
+    Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
+    for i = 1:Nb, s = 1:2
+        k = (i - 1) * 2π / Nb
+        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Δ=Δ)
+    end
+
+    # Spin down electron
+    spin_down2_energies = zeros(Nb + 1, 2)
+    for Q = 0:Nb
+        spin_down2_energies[Q+1,:] = spin_down_electron2_PED(Q, energies, Umesh, U)[1]
+    end
+
+    # One magnon PED calculation
+    onemagnon2_energies = zeros(Nb + 1, 2Nb)
+
+    for Q = 0:Nb
+        evl, est = one_magnon2_PED(Q, energies, Umesh, U)
+        onemagnon2_energies[Q+1,:]= evl
+    end
+
+    # Boundary of the continuum
+    udd_cont_boundary = zeros(Nb + 1, 2)
+    for Q = 0:Nb
+        udd_cont_boundary[Q+1,1] = minimum([-energies[1,k₁+1,1] + spin_down2_energies[k₂+1,1] + spin_down2_energies[k₃+1,1] for k₁ = 0:Nb-1 for k₂ = 0:Nb-1 for k₃ = 0:Nb-1 if mod(-k₁ + k₂ + k₃, Nb) == mod(Q, Nb)])
+        udd_cont_boundary[Q+1,2] = maximum([-energies[1,k₁+1,1] + spin_down2_energies[k₂+1,1] + spin_down2_energies[k₃+1,1] for k₁ = 0:Nb-1 for k₂ = 0:Nb-1 for k₃ = 0:Nb-1 if mod(-k₁ + k₂ + k₃, Nb) == mod(Q, Nb)])
+    end
+
+    amd_cont_boundary = zeros(Nb + 1, 2)
+
+    for Q = 0:Nb
+        amd_cont_boundary[Q+1,1] = minimum([onemagnon2_energies[k+1,1] + spin_down2_energies[k₃+1,1] for k = 0:Nb-1 for k₃ = 0:Nb-1 if mod(k + k₃, Nb) == mod(Q, Nb)])
+        amd_cont_boundary[Q+1,2] = maximum([onemagnon2_energies[k+1,1] + spin_down2_energies[k₃+1,1] for k = 0:Nb-1 for k₃ = 0:Nb-1 if mod(k + k₃, Nb) == mod(Q, Nb)])
+    end
+
+    omd_cont_boundary = zeros(Nb + 1, 2)
+
+    for Q = 0:Nb
+        omd_cont_boundary[Q+1,1] = minimum([onemagnon2_energies[k+1,2] + spin_down2_energies[k₃+1,1] for k = 0:Nb-1 for k₃ = 0:Nb-1 if mod(k + k₃, Nb) == mod(Q, Nb)])
+        omd_cont_boundary[Q+1,2] = maximum([onemagnon2_energies[k+1,2] + spin_down2_energies[k₃+1,1] for k = 0:Nb-1 for k₃ = 0:Nb-1 if mod(k + k₃, Nb) == mod(Q, Nb)])
+    end
+
+    # Spin polaron PED calculation (one spin-up hole and two spin-down electrons)
+    spinpolaron2_udd_energies = Vector{Float64}[]
+
+    for Q = 0:Nb
+        evl = spin_polaron2_udd_PED(Q, energies, Umesh, U)[1]
+        push!(spinpolaron2_udd_energies, evl)
+    end
+
+    # Reshape the data
+    spinpolaron2_udd_energies = stack(spinpolaron2_udd_energies; dims=1)
+
+    if display_fig == true
+        # Plot
+        plt.rc("font", family="serif", serif=["Times New Roman"])
+        plt.rc("text", usetex=false)
+        plt.rc("xtick", labelsize=10, direction="out", top=false)
+        plt.rc("ytick", labelsize=10, direction="out", right=false)
+        plt.rc("axes", labelsize=12, linewidth=1.2)
+        plt.rc("mathtext", fontset="cm")
+
+        fig = plt.figure(figsize=(2.4, 2.25), dpi=300)
+        ax = plt.gca()
+
+        x_axis = 0:Nb
+
+        ax.set_rasterization_zorder(0)
+
+        ax.fill_between(x_axis, udd_cont_boundary[:,1], udd_cont_boundary[:,2],
+            color = "lightgray",
+            alpha = 0.7,
+            edgecolor = "none",
+            label = L"e_{\downarrow}e_{\downarrow}h_{\uparrow}",
+            zorder = -30
+        )
+
+        ax.fill_between(x_axis, amd_cont_boundary[:,1], amd_cont_boundary[:,2],
+            color = "lightblue",
+            alpha = 0.7,
+            edgecolor = "none",
+            label = L"e_{\downarrow}\sigma^{-}_{a}",
+            zorder = -30
+        )
+
+        ax.fill_between(x_axis, omd_cont_boundary[:,1], omd_cont_boundary[:,2],
+            color = "lightcoral",
+            alpha = 0.7,
+            edgecolor = "none",
+            label = L"e_{\downarrow}\sigma^{-}_{o}",
+            zorder = -30
+        )
+
+        num_bands = size(spinpolaron2_udd_energies, 2)
+
+        for i in 1:num_bands
+            ax.scatter(x_axis, spinpolaron2_udd_energies[:,i], 
+                s = 1.5,
+                color = "royalblue",
+                marker = "o",
+                edgecolors = "none",
+                alpha = 1.0,
+                rasterized = -20
+            )
+        end
+
+        # ax.set_title(L"\delta=2/\sqrt{3}")
+        ax.set_title("δ=$(round(δ, digits=2)) Δ=$(Δ) U=($(U[1]),$(U[2]))")
+        ax.set_xlim(0, Nb)
+        ax.set_xticks([0, Nb/2, Nb])
+        ax.set_xticklabels([L"0", L"\pi", L"2\pi"])
+        ax.set_ylabel(L"E(k)")
+        ax.set_ylim(0.4, 1.1)
+
+        plt.tight_layout(pad=0.5)
+        plt.savefig("spinpolaron2_band_Nb$(Nb)_delta$(round(δ, digits=2))_Delta$(Δ)_U$(U[1])_$(U[2]).pdf")
+        display(fig)   # show figure
+        return (
+            fig = fig, 
+            ax = ax, 
+            energies = spinpolaron2_udd_energies, 
+            params = (Nb = Nb, δ = δ, Δ = Δ, U = U)
+        )
+    else
+        return (
+            energies = spinpolaron2_udd_energies, 
+            params = (Nb = Nb, δ = δ, Δ = Δ, U = U)
+        )
+    end
+end

@@ -670,3 +670,289 @@ function two_magnon_spectrum(Umesh, energies, states, table, ωlims; δ=0.01)
     return spectrums
 end
 ;
+
+# Check the momentum-space dimension and grid size.
+# To keep the physical input explicit, both dim and Nk are required.
+# Even in one dimension, use Nk=(N,) instead of Nk=N.
+function _qp_check_Nk(dim, Nk)
+    if !(dim isa Integer) || dim < 1
+        error("dim must be a positive integer.")
+    end
+    if !(Nk isa Tuple)
+        error("Nk must be a Tuple. For one dimension, use Nk=(N,).")
+    end
+    if length(Nk) != dim
+        error("length(Nk) must be equal to dim.")
+    end
+    if !all(n -> n isa Integer && n > 0, Nk)
+        error("All entries of Nk must be positive integers.")
+    end
+    return Nk
+end
+
+# The linear momentum index is 0-based, matching momentum labels 0, 1, ..., N-1.
+# Julia's LinearIndices / CartesianIndices are 1-based, so we shift by +/- 1.
+function _qp_linear_index(k, Nk)
+    k₁ = mod.(Tuple(k), Nk) .+ 1
+    return LinearIndices(Nk)[CartesianIndex(k₁...)] - 1
+end
+
+# Convert a 0-based linear index to a multi-component momentum label.
+function _qp_momentum_tuple(ik, Nk)
+    return Tuple(CartesianIndices(Nk)[ik+1]) .- 1
+end
+
+# Momentum addition. The modulo is applied component by component, not on
+# the linear index itself.
+function _qp_add_momentum(ik, iq, Nk)
+    k = _qp_momentum_tuple(ik, Nk)
+    q = _qp_momentum_tuple(iq, Nk)
+    return _qp_linear_index(ntuple(a -> k[a] + q[a], length(Nk)), Nk)
+end
+
+# Total momentum of a basis state: Q = sum(k_down) - sum(k_hole).
+function _qp_total_momentum(holes, electrons, Nk)
+    dim = length(Nk)
+    total = zeros(Int, dim)
+    for ik in electrons
+        k = _qp_momentum_tuple(ik, Nk)
+        for a = 1:dim
+            total[a] += k[a]
+        end
+    end
+    for ik in holes
+        k = _qp_momentum_tuple(ik, Nk)
+        for a = 1:dim
+            total[a] -= k[a]
+        end
+    end
+    return Tuple(mod.(total, Nk))
+end
+
+function _qp_permutation_sign(order)
+    inversions = 0
+    for i = 1:length(order), j = i+1:length(order)
+        inversions += order[i] > order[j]
+    end
+    return iseven(inversions) ? 1 : -1
+end
+
+# Generate all ways to choose nparticle fermions from nmode single-particle modes.
+# Each mode can appear at most once, so the Pauli principle is enforced here.
+function _qp_combinations(nmode, nparticle)
+    configs = Vector{Vector{Int}}()
+    chosen = Int[]
+
+    function visit(start, left)
+        if left == 0
+            push!(configs, copy(chosen))
+            return
+        end
+        for mode = start:(nmode - left)
+            push!(chosen, mode)
+            visit(mode + 1, left - 1)
+            pop!(chosen)
+        end
+    end
+
+    visit(0, nparticle)
+    return configs
+end
+
+# Put a basis state into a unique canonical order and return the fermionic sign.
+# holes: linear momentum indices of spin-up holes.
+# electrons: linear momentum indices of spin-down electrons.
+# bands: band indices of the spin-down electrons.
+function _qp_canonical_basis(holes, electrons, bands)
+    holes_vec = collect(holes)
+    electrons_vec = collect(electrons)
+    bands_vec = collect(bands)
+
+    hole_order = sortperm(holes_vec)
+    holes_sorted = holes_vec[hole_order]
+    if length(unique(holes_sorted)) != length(holes_sorted)
+        return 0, nothing
+    end
+
+    electron_order = sortperm(1:length(electrons_vec), by=i -> (bands_vec[i], electrons_vec[i]))
+    electrons_sorted = electrons_vec[electron_order]
+    bands_sorted = bands_vec[electron_order]
+    electron_modes = collect(zip(bands_sorted, electrons_sorted))
+    if length(unique(electron_modes)) != length(electron_modes)
+        return 0, nothing
+    end
+
+    factor = _qp_permutation_sign(hole_order) * _qp_permutation_sign(electron_order)
+    return factor, (Tuple(holes_sorted), Tuple(electrons_sorted), Tuple(bands_sorted))
+end
+
+# Build the many-body basis table at fixed total momentum Q.
+function _qp_basis_table(ne, nh, nband, Qidx, Nk)
+    Nmom = prod(Nk)
+    Qtuple = Tuple(mod.(Qidx, Nk))
+    table = Dict{Tuple, Int}()
+
+    hole_configs = _qp_combinations(Nmom, nh)
+    electron_configs = _qp_combinations(Nmom * nband, ne)
+
+    for holes in hole_configs, electron_modes in electron_configs
+        electrons = [mod(mode, Nmom) for mode in electron_modes]
+        bands = [div(mode, Nmom) + 1 for mode in electron_modes]
+        if _qp_total_momentum(holes, electrons, Nk) == Qtuple
+            _, basis = _qp_canonical_basis(holes, electrons, bands)
+            if basis !== nothing && !haskey(table, basis)
+                table[basis] = length(table) + 1
+            end
+        end
+    end
+
+    return table
+end
+
+function _qp_is_single_Q(Q, dim)
+    if dim == 1
+        return Q isa Number || Q isa Tuple
+    end
+    return (Q isa Tuple && length(Q) == dim) ||
+           (Q isa AbstractVector && length(Q) == dim && all(x -> x isa Number, Q))
+end
+
+# Convert the input Q to integer grid coordinates.
+# If g === nothing, Q is assumed to already be an integer grid coordinate.
+# If g is provided, Q is treated as a physical momentum and projected back
+# to the discrete reciprocal-lattice grid.
+function _qp_Q_to_index(Q, Nk, g)
+    dim = length(Nk)
+    if g === nothing
+        if dim == 1
+            q = Q isa Tuple ? Q[1] : Q
+            return (mod(Int(q), Nk[1]),)
+        end
+        return Tuple(mod.(Int.(collect(Q)), Nk))
+    end
+
+    if dim == 1
+        qidx = round(Int, Q / g * Nk[1])
+        return (mod(qidx, Nk[1]),)
+    end
+
+    G = g isa AbstractMatrix ? g : hcat(g...)
+    coeff = G \ collect(Q)
+    qidx = round.(Int, coeff .* collect(Nk))
+    err = maximum(abs.(coeff .* collect(Nk) .- qidx))
+    if err > 1e-8
+        error("Q is not on the discrete momentum grid defined by Nk and g.")
+    end
+    return Tuple(mod.(qidx, Nk))
+end
+
+function _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk; return_hamiltonian=false)
+    Nmom = prod(Nk)
+    table = _qp_basis_table(ne, nh, nband, Qidx, Nk)
+    L = length(table)
+    hamiltonian = zeros(ComplexF64, L, L)
+
+    for (basis, idx) in table
+        holes, electrons, bands = basis
+
+        # Kinetic term: spin-down electrons contribute positively, while
+        # spin-up holes correspond to removed ground-state electrons.
+        kinetic = 0.0
+        for ih in holes
+            kinetic -= energies[1, ih+1, 1]
+        end
+        for p = 1:ne
+            kinetic += energies[2, electrons[p]+1, bands[p]]
+        end
+        hamiltonian[idx, idx] += kinetic
+
+        # Hartree term: each spin-down electron feels the mean field generated
+        # by the flat-band ferromagnetic background. For nband > 1, E may mix
+        # different bands at the same momentum.
+        for p = 1:ne, μ = 1:nband
+            new_bands = collect(bands)
+            new_bands[p] = μ
+            factor, new_basis = _qp_canonical_basis(holes, electrons, new_bands)
+            if new_basis !== nothing
+                val = E[electrons[p]+1, μ, bands[p]]
+                hamiltonian[table[new_basis], idx] += factor * val
+            end
+        end
+
+        # Scattering term: any spin-up hole and any spin-down electron can
+        # exchange momentum q. S is stored with the positive convention chosen
+        # by the caller, so the Hamiltonian receives -S.
+        for h = 1:nh, p = 1:ne, iq = 0:Nmom-1, μ = 1:nband
+            new_holes = collect(holes)
+            new_electrons = collect(electrons)
+            new_bands = collect(bands)
+            new_holes[h] = _qp_add_momentum(holes[h], iq, Nk)
+            new_electrons[p] = _qp_add_momentum(electrons[p], iq, Nk)
+            new_bands[p] = μ
+
+            factor, new_basis = _qp_canonical_basis(new_holes, new_electrons, new_bands)
+            if new_basis !== nothing
+                val = -S[holes[h]+1, electrons[p]+1, iq+1, μ, bands[p]]
+                hamiltonian[table[new_basis], idx] += factor * val
+            end
+        end
+    end
+
+    values, vectors = eigen(Hermitian(hamiltonian))
+    if return_hamiltonian
+        return (values=values, vectors=vectors, table=table, hamiltonian=hamiltonian)
+    end
+    return (values=values, vectors=vectors, table=table)
+end
+
+"""
+    quasiparticle(ne, nh, nband, Q, energies, E, S; dim, Nk, g=nothing, return_hamiltonian=false)
+
+Compute generic quasiparticle excitations above the flat-band ferromagnetic
+ground state.
+
+Arguments:
+- `ne`: number of spin-down electrons in the excitation.
+- `nh`: number of spin-up holes in the excitation.
+- `nband`: number of bands available to spin-down electrons. For example,
+  `1` keeps only the lowest band, while `2` keeps the lowest two bands.
+- `Q`: total momentum. It may be a single momentum or a collection of momenta.
+  If `g` is provided, `Q` is interpreted as a physical momentum; otherwise it
+  is interpreted as an integer grid coordinate.
+- `energies`: single-particle energies in linear momentum-index form,
+  `energies[spin, ik, band]`.
+- `E`: precomputed Hartree term with shape `E[ik, μ, ν]`. Keep the band
+  indices even when `nband=1`.
+- `S`: precomputed scattering matrix with shape `S[ih, ie, iq, μ, ν]`. Keep
+  the band indices even when `nband=1`.
+- `dim`: momentum-space dimension. This must be provided explicitly.
+- `Nk`: number of momentum grid points along each reciprocal-lattice direction.
+  This must be a Tuple, e.g. `Nk=(48,)` in one dimension and `Nk=(48, 48)` in
+  two dimensions.
+- `g`: reciprocal lattice vectors. If omitted, `Q` is treated as an integer
+  grid coordinate.
+
+Returns a named tuple with `values`, `vectors`, and `table`. If
+`return_hamiltonian=true`, the returned tuple also includes `hamiltonian`.
+"""
+function quasiparticle(ne, nh, nband, Q, energies, E, S; dim, Nk, g=nothing, return_hamiltonian=false)
+    Nk_tuple = _qp_check_Nk(dim, Nk)
+    Nmom = prod(Nk_tuple)
+    if ndims(E) != 3 || size(E, 1) != Nmom || size(E, 2) < nband || size(E, 3) < nband
+        error("E must have shape E[ik, μ, ν], with size(E, 1)=prod(Nk) and band dimensions at least nband.")
+    end
+    if ndims(S) != 5 || size(S, 1) != Nmom || size(S, 2) != Nmom || size(S, 3) != Nmom ||
+       size(S, 4) < nband || size(S, 5) < nband
+        error("S must have shape S[ih, ie, iq, μ, ν], with the first three dimensions equal to prod(Nk) and band dimensions at least nband.")
+    end
+
+    if !_qp_is_single_Q(Q, dim)
+        return [quasiparticle(ne, nh, nband, q, energies, E, S;
+                              dim=dim, Nk=Nk_tuple, g=g, return_hamiltonian=return_hamiltonian)
+                for q in Q]
+    end
+
+    Qidx = _qp_Q_to_index(Q, Nk_tuple, g)
+    return _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk_tuple;
+                                 return_hamiltonian=return_hamiltonian)
+end

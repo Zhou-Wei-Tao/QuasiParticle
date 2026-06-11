@@ -30,10 +30,13 @@ for (i, Δ) in enumerate(Δlims)
         energies3[s,j,:], Umesh3[s,j,:,:] = Tasaki_model(k, 2/√3; Delta=Δ)        # δ = 1.5, magnon at Q = 0
     end
 
-    evl_mag = one_magnon_PED(0, energies1, Umesh1, U)[1]
-    evl_sp1 = spin_polaron_udd_PED(0, energies1, Umesh1, U)[1]
-    evl_sp2 = spin_polaron_udd_PED(Nb/2, energies2, Umesh2, U)[1]
-    evl_sph = spin_polaron_udd_PED(Nb/2, energies3, Umesh3, U)[1]
+    E1, S1 = _E_and_S(Umesh1, U; dim=1, Nk=(Nb,))
+    E2, S2 = _E_and_S(Umesh2, U; dim=1, Nk=(Nb,))
+    E3, S3 = _E_and_S(Umesh3, U; dim=1, Nk=(Nb,))
+    evl_mag = quasiparticle(1, 1, 1, 0, energies1, E1, S1; dim=1, Nk=(Nb,)).values
+    evl_sp1 = quasiparticle(2, 1, 1, 0, energies1, E1, S1; dim=1, Nk=(Nb,)).values
+    evl_sp2 = quasiparticle(2, 1, 1, Nb/2, energies2, E2, S2; dim=1, Nk=(Nb,)).values
+    evl_sph = quasiparticle(2, 1, 1, Nb/2, energies3, E3, S3; dim=1, Nk=(Nb,)).values
     push!(binding_energies_mag, evl_mag[3] - evl_mag[1])
     push!(binding_energies_sp1, evl_sp1[2] - evl_sp1[1])
     push!(binding_energies_sp2, evl_sp2[2] - evl_sp2[1])

@@ -17,10 +17,13 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ)
     end
 
+    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+
     # Spin down electron
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        spin_down_energies[Q+1] = spin_down_electron_PED(Q, energies, Umesh, U)
+        result = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        spin_down_energies[Q+1] = result.values[1]
     end
 
     eh_cont_boundary = zeros(Nb + 1, 2)
@@ -29,15 +32,18 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
         eh_cont_boundary[Q+1,2] = maximum(spin_down_energies)
     end
 
-    # One magnon PED calculation
+    # One magnon quasiparticle calculation
     onemagnon_energies = zeros(Nb + 1, Nb)
     onemagnon_ωlims = 0:0.001:0.6
     onemagnon_spectrums = zeros(Nb + 1, length(onemagnon_ωlims))
 
     for Q = 0:Nb
-        evl, est = one_magnon_PED(Q, energies, Umesh, U)
-        onemagnon_energies[Q+1,:]= evl
-        onemagnon_spectrums[Q+1,:] = one_magnon_spectrum(Q, Umesh, evl, est, onemagnon_ωlims; delta=0.003)
+        result = quasiparticle(1, 1, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        probe_vector =
+            probe(Q, result.table, Umesh; holes=[(r=(0,), sub=1)], electrons=[(r=(0,), sub=1)], dim=1, Nk=(Nb,)) +
+            probe(Q, result.table, Umesh; holes=[(r=(0,), sub=2)], electrons=[(r=(0,), sub=2)], dim=1, Nk=(Nb,))
+        onemagnon_energies[Q+1,:] = result.values
+        onemagnon_spectrums[Q+1,:] = spectral_function(result, onemagnon_ωlims, probe_vector; Nk=(Nb,), eta=0.003)
     end
 
     if display_fig == true

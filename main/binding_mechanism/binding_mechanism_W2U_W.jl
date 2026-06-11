@@ -23,17 +23,19 @@ for (i, Δ) in enumerate(Δlims)
         k = (j - 1) * 2π / Nb
         energies[s,j,:], Umesh[s,j,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
+    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
 
     # Calculate the Hartree dispersion and its width
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        spin_down_energies[Q+1] = spin_down_electron_PED(Q, energies, Umesh, U)
+        result = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        spin_down_energies[Q+1] = result.values[1]
     end
     push!(hartree_dispersions, spin_down_energies)
     push!(hartree_widths, maximum(spin_down_energies) - minimum(spin_down_energies))
 
     # Calculate the binding energy of the spin polaron
-    evl_sp = spin_polaron_udd_PED(Nb/2, energies, Umesh, U)[1]
+    evl_sp = quasiparticle(2, 1, 1, Nb/2, energies, E, S; dim=1, Nk=(Nb,)).values
     push!(binding_energies, evl_sp[93] - evl_sp[91])
 end
 

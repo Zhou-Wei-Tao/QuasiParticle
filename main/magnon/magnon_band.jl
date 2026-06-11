@@ -17,10 +17,13 @@ function magnon_band( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
+    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+
     # Spin down electron
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        spin_down_energies[Q+1] = spin_down_electron_PED(Q, energies, Umesh, U)
+        result = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        spin_down_energies[Q+1] = result.values[1]
     end
 
     eh_cont_boundary = zeros(Nb + 1, 2)
@@ -29,12 +32,12 @@ function magnon_band( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
         eh_cont_boundary[Q+1,2] = maximum(spin_down_energies)
     end
 
-    # One magnon PED calculation
+    # One magnon quasiparticle calculation
     onemagnon_energies = zeros(Nb + 1, Nb)
 
     for Q = 0:Nb
-        evl = one_magnon_PED(Q, energies, Umesh, U)[1]
-        onemagnon_energies[Q+1,:] = evl
+        result = quasiparticle(1, 1, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        onemagnon_energies[Q+1,:] = result.values
     end
 
     if display_fig == true

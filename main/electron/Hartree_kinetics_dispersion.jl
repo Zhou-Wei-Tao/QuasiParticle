@@ -16,10 +16,13 @@ function hartree_kinetics_dispersion( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], dis
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
-    # Single spin-down electron PED calculation
+    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+
+    # Single spin-down electron quasiparticle calculation
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        spin_down_energies[Q+1] = spin_down_electron_PED(Q, energies, Umesh, U)
+        result = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        spin_down_energies[Q+1] = result.values[1]
     end
 
     if display_fig == true

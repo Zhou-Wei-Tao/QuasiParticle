@@ -17,6 +17,8 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
+    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+
     # Spin up electron
     spin_up_energies = zeros(Nb + 1)
     for Q = 0:Nb
@@ -26,15 +28,16 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     # Spin down electron
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        spin_down_energies[Q+1] = spin_down_electron_PED(Q, energies, Umesh, U)
+        result = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        spin_down_energies[Q+1] = result.values[1]
     end
 
-    # One magnon PED calculation
+    # One magnon quasiparticle calculation
     onemagnon_energies = zeros(Nb + 1, Nb)
 
     for Q = 0:Nb
-        evl, est = one_magnon_PED(Q, energies, Umesh, U)
-        onemagnon_energies[Q+1,:]= evl
+        result = quasiparticle(1, 1, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        onemagnon_energies[Q+1,:] = result.values
     end
 
     # Boundary of the continuum
@@ -58,12 +61,12 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
         omu_cont_boundary[Q+1,2] = maximum([onemagnon_energies[k+1,2] - spin_up_energies[k₂+1] for k = 0:Nb-1 for k₂ = 0:Nb-1 if mod(k - k₂, Nb) == mod(Q, Nb)])
     end
 
-    # Spin polaron PED calculation (one spin-up hole and two spin-down electrons)
+    # Spin polaron quasiparticle calculation (two spin-up holes and one spin-down electron)
     spinpolaron_uud_energies = Vector{Float64}[]
 
     for Q = 0:Nb
-        evl = spin_polaron_uud_PED(Q, energies, Umesh, U)[1]
-        push!(spinpolaron_uud_energies, evl)
+        result = quasiparticle(1, 2, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        push!(spinpolaron_uud_energies, result.values)
     end
 
     # Reshape the data

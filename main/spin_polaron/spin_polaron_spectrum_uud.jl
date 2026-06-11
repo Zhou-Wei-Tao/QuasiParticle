@@ -17,14 +17,20 @@ function spin_polaron_spectrum_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], displ
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
-    # Spin polaron PED calculation (one spin-up hole and two spin-down electrons)
+    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+
+    # Spin polaron quasiparticle calculation (two spin-up holes and one spin-down electron)
     spinpolaron_uud_energies = Vector{Float64}[]
     spinpolaron_uud_ωlims = 0:0.001:0.6
     spinpolaron_uud_spectrums = Vector{Float64}[]
     for Q = 0:Nb
-        evl, est, table = spin_polaron_uud_PED(Q, energies, Umesh, U)
-        push!(spinpolaron_uud_energies, evl)
-        spectrum = spin_polaron_uud_spectrum(Umesh, evl, est, table, spinpolaron_uud_ωlims; delta=0.007)
+        result = quasiparticle(1, 2, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        probe_vector = probe(Q, result.table, Umesh;
+                             holes=[(r=(0,), sub=2), (r=(0,), sub=1)],
+                             electrons=[(r=(0,), sub=1)],
+                             dim=1, Nk=(Nb,))
+        push!(spinpolaron_uud_energies, result.values)
+        spectrum = spectral_function(result, spinpolaron_uud_ωlims, probe_vector; Nk=(Nb,), eta=0.007)
         push!(spinpolaron_uud_spectrums, spectrum)
     end
 

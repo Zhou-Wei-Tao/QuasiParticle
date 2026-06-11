@@ -1040,3 +1040,164 @@ function quasiparticle(ne, nh, nband, Q, energies,
     return quasiparticle(ne, nh, nband, Q, energies, E, S;
                          dim=dim, Nk=Nk, g=g, return_hamiltonian=return_hamiltonian)
 end
+
+function spin_down_electron_probe(Q, table, Umesh; dim, Nk, orbital_weights=nothing)
+    Nsub = size(Umesh, 3)
+    weights = orbital_weights === nothing ? ones(ComplexF64, Nsub) : orbital_weights
+    if length(weights) != Nsub
+        error("length(orbital_weights) must be equal to size(Umesh, 3).")
+    end
+
+    probe = zeros(ComplexF64, length(table))
+    for (basis, idx) in table
+        holes, electrons, bands = basis
+        if length(holes) != 0 || length(electrons) != 1
+            error("spin_down_electron_probe expects a basis with ne=1 and nh=0.")
+        end
+        ik = electrons[1]
+        μ = bands[1]
+        probe[idx] = sum(weights[n] * conj(Umesh[2,ik+1,n,μ]) for n = 1:Nsub)
+    end
+    return probe
+end
+
+function magnon_probe(Q, table, Umesh; dim, Nk)
+    probe = zeros(ComplexF64, length(table))
+    for (basis, idx) in table
+        holes, electrons, bands = basis
+        if length(holes) != 1 || length(electrons) != 1
+            error("magnon_probe expects a basis with ne=1 and nh=1.")
+        end
+        ih = holes[1]
+        ie = electrons[1]
+        μ = bands[1]
+        probe[idx] = sum(conj(Umesh[2,ie+1,n,μ]) * Umesh[1,ih+1,n,1] for n = 1:size(Umesh, 3))
+    end
+    return probe
+end
+
+function spin_polaron_udd_probe(Q, table, Umesh; dim, Nk, A=1, B=2)
+    if size(Umesh, 3) < max(A, B)
+        error("Umesh does not contain the requested A/B sublattices.")
+    end
+
+    probe = zeros(ComplexF64, length(table))
+    for (basis, idx) in table
+        holes, electrons, bands = basis
+        if length(holes) != 1 || length(electrons) != 2
+            error("spin_polaron_udd_probe expects a basis with ne=2 and nh=1.")
+        end
+
+        ih = holes[1]
+        ie₁, ie₂ = electrons
+        μ₁, μ₂ = bands
+
+        down_pair = conj(Umesh[2,ie₂+1,B,μ₂]) * conj(Umesh[2,ie₁+1,A,μ₁]) -
+                    conj(Umesh[2,ie₁+1,B,μ₁]) * conj(Umesh[2,ie₂+1,A,μ₂])
+        probe[idx] = down_pair * Umesh[1,ih+1,A,1]
+    end
+    return probe
+end
+
+function spin_polaron_uud_probe(Q, table, Umesh; dim, Nk, A=1, B=2)
+    if size(Umesh, 3) < max(A, B)
+        error("Umesh does not contain the requested A/B sublattices.")
+    end
+
+    probe = zeros(ComplexF64, length(table))
+    for (basis, idx) in table
+        holes, electrons, bands = basis
+        if length(holes) != 2 || length(electrons) != 1
+            error("spin_polaron_uud_probe expects a basis with ne=1 and nh=2.")
+        end
+
+        ih₁, ih₂ = holes
+        ie = electrons[1]
+        μ = bands[1]
+
+        hole_pair = Umesh[1,ih₂+1,A,1] * Umesh[1,ih₁+1,B,1] -
+                    Umesh[1,ih₁+1,A,1] * Umesh[1,ih₂+1,B,1]
+        probe[idx] = conj(Umesh[2,ie+1,A,μ]) * hole_pair
+    end
+    return probe
+end
+
+function two_magnon_probe(Q, table, Umesh; dim, Nk, A=1, B=2)
+    if size(Umesh, 3) < max(A, B)
+        error("Umesh does not contain the requested A/B sublattices.")
+    end
+
+    probe = zeros(ComplexF64, length(table))
+    for (basis, idx) in table
+        holes, electrons, bands = basis
+        if length(holes) != 2 || length(electrons) != 2
+            error("two_magnon_probe expects a basis with ne=2 and nh=2.")
+        end
+
+        ih₁, ih₂ = holes
+        ie₁, ie₂ = electrons
+        μ₁, μ₂ = bands
+
+        down_pair = conj(Umesh[2,ie₂+1,A,μ₂]) * conj(Umesh[2,ie₁+1,B,μ₁]) -
+                    conj(Umesh[2,ie₁+1,A,μ₁]) * conj(Umesh[2,ie₂+1,B,μ₂])
+        hole_pair = Umesh[1,ih₂+1,B,1] * Umesh[1,ih₁+1,A,1] -
+                    Umesh[1,ih₁+1,B,1] * Umesh[1,ih₂+1,A,1]
+        probe[idx] = down_pair * hole_pair
+    end
+    return probe
+end
+
+function _spectral_function_single(result, Q, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
+    probe_vector = probe(Q, result.table, Umesh; dim=dim, Nk=Nk)
+    spectra = zeros(Float64, length(ωlims))
+
+    for (i, ω) in enumerate(ωlims)
+        rgf = 0.0 + 0.0im
+        for m = 1:length(result.values)
+            state = result.vectors[:,m]
+            amplitude = sum(probe_vector[c] * state[c] for c = 1:length(probe_vector))
+            rgf += prefactor * abs2(amplitude) / (ω - result.values[m] + 1im * η)
+        end
+        spectra[i] = -imag(rgf) / π
+    end
+
+    return spectra
+end
+
+"""
+    spectral_function(result, Q, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
+    spectral_function(results, Qs, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
+
+Compute the spectral function from quasiparticle eigenvalues/eigenvectors and
+an arbitrary probe function.
+
+The probe must have signature
+
+    probe(Q, table, Umesh; dim, Nk) -> Vector{ComplexF64}
+
+and should return the probe matrix element for each basis state listed in
+`table`. The contraction convention follows the older spectrum functions in
+this file: the matrix element for eigenstate `m` is computed as
+`sum(probe_vector[c] * result.vectors[c,m])`.
+
+Use `prefactor` to include the momentum-sum normalization of the chosen probe,
+for example `1/prod(Nk)` for the magnon probe and `1/prod(Nk)^2` for the UDD
+spin-polaron probe used above.
+"""
+function spectral_function(result::NamedTuple, Q, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
+    return _spectral_function_single(result, Q, ωlims, Umesh, probe;
+                                     dim=dim, Nk=Nk, η=η, prefactor=prefactor)
+end
+
+function spectral_function(results::AbstractVector, Qs, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
+    if length(results) != length(Qs)
+        error("length(results) must be equal to length(Qs).")
+    end
+
+    spectra = zeros(Float64, length(results), length(ωlims))
+    for (i, (result, Q)) in enumerate(zip(results, Qs))
+        spectra[i,:] = _spectral_function_single(result, Q, ωlims, Umesh, probe;
+                                                 dim=dim, Nk=Nk, η=η, prefactor=prefactor)
+    end
+    return spectra
+end

@@ -1,4 +1,4 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 include("../Tasaki_boundstate_PED.jl")
@@ -37,7 +37,7 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
     for Q = 0:Nb
         evl, est = one_magnon_PED(Q, energies, Umesh, U)
         onemagnon_energies[Q+1,:]= evl
-        onemagnon_spectrums[Q+1,:] = one_magnon_spectrum(Q, Umesh, evl, est, onemagnon_ωlims; δ=0.003)
+        onemagnon_spectrums[Q+1,:] = one_magnon_spectrum(Q, Umesh, evl, est, onemagnon_ωlims; delta=0.003)
     end
 
     if display_fig == true

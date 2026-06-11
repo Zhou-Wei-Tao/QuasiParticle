@@ -1,4 +1,4 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 include("../Tasaki_boundstate_PED.jl")
@@ -13,9 +13,9 @@ energies3 = zeros(2, Nb, 2)
 Umesh3 = zeros(ComplexF64, 2, Nb, 2, 2)
 for i = 1:Nb, s = 1:2
     k = (i - 1) * 2π / Nb
-    energies1[s,i,:], Umesh1[s,i,:,:] = Tasaki_model(k, 1; Δ=0)          # δ = 1.0, spin polaron at Q = 0
-    energies2[s,i,:], Umesh2[s,i,:,:] = Tasaki_model(k, 1.5; Δ=0)        # δ = 1.5, spin polaron at Q = π
-    energies3[s,i,:], Umesh3[s,i,:,:] = Tasaki_model(k, 2/√3; Δ=0)        # δ = 1.5, magnon at Q = 0
+    energies1[s,i,:], Umesh1[s,i,:,:] = Tasaki_model(k, 1; Delta=0)          # δ = 1.0, spin polaron at Q = 0
+    energies2[s,i,:], Umesh2[s,i,:,:] = Tasaki_model(k, 1.5; Delta=0)        # δ = 1.5, spin polaron at Q = π
+    energies3[s,i,:], Umesh3[s,i,:,:] = Tasaki_model(k, 2/√3; Delta=0)        # δ = 1.5, magnon at Q = 0
 end
 
 # Define the Hubbard terms for two sublattices

@@ -1,6 +1,6 @@
-function Tasaki_model(k, δ; Δ=0)
-    H = [2 * (1 + cos(k)) δ * (1 + exp(-1im * k))
-         δ * (1 + exp(1im * k)) (1 + Δ) * δ ^ 2]
+﻿function Tasaki_model(k, delta; Delta=0)
+    H = [2 * (1 + cos(k)) delta * (1 + exp(-1im * k))
+         delta * (1 + exp(1im * k)) (1 + Delta) * delta ^ 2]
     evl, est = eigen(Hermitian(H))
     return evl, est
 end
@@ -149,12 +149,12 @@ function one_magnon2_PED(Q, energies, Umesh, U)
     return evl, est
 end
 
-function one_magnon_spectrum(Q, Umesh, energies, states, ωlims; δ=0.01)
+function one_magnon_spectrum(Q, Umesh, energies, states, omegalims; delta=0.01)
     # 计算one-magnon谱函数
     Nb = size(Umesh, 2)
     Ns = length(energies)   # PED得到本征态的数量 (也是每个本征态中成分基矢的数量)
     Nsub = size(Umesh, 3)
-    spectrums = zeros(length(ωlims))
+    spectrums = zeros(length(omegalims))
 
     # 预计算矩阵 conj(U^{↓}_{nl}(k + Q)) * U^{↑}_{nl}(k), 其中U为幺正变换矩阵 (Umesh)
     M = zeros(ComplexF64, Nsub, Nb)
@@ -163,16 +163,16 @@ function one_magnon_spectrum(Q, Umesh, energies, states, ωlims; δ=0.01)
         M[n,k+1] = conj(Umesh[2,kpq+1,n,1]) * Umesh[1,k+1,n,1]
     end
 
-    for (i, ω) in enumerate(ωlims)
+    for (i, omega) in enumerate(omegalims)
         rgf = 0.0 + 0.0im           # rgf stands for retarded green function
         for m = 1:Ns
-            ωmq = energies[m]
+            omegamq = energies[m]
             state = states[:,m]
             val = 0.0 + 0.0im
             for c = 1:Ns
                 val += sum(M[:,c]) * state[c]
             end
-            rgf += 1/Nb * abs2(val) / (ω - ωmq + 1im * δ)
+            rgf += 1/Nb * abs2(val) / (omega - omegamq + 1im * delta)
         end
         spectrums[i] = -1/π * imag(rgf)
     end
@@ -219,7 +219,7 @@ function spin_polaron_udd_PED(Q, energies, Umesh, U)
        kinetics[idx,idx] = e₃ + e₂ - e₁
     end
 
-    # 计算Hubbard项之前, 首先预计算矩阵 M^{σ}_{n}(k, q) = conj(U^{σ}_{nl}(k+q)) * U^{σ}_{nl}(k), 其中U为幺正变换矩阵 (Umesh)
+    # 计算Hubbard项之前, 首先预计算矩阵 M^{sigma}_{n}(k, q) = conj(U^{sigma}_{nl}(k+q)) * U^{sigma}_{nl}(k), 其中U为幺正变换矩阵 (Umesh)
     M = zeros(ComplexF64, Nspin, Nb, Nb, Nsub)
     for s = 1:Nspin, k = 0:Nb-1, q = 0:Nb-1, n = 1:Nsub
         kpq = mod(k + q, Nb)    # p short for plus
@@ -316,7 +316,7 @@ function spin_polaron2_udd_PED(Q, energies, Umesh, U)
         kinetics[idx,idx] = e₃ + e₂ - e₁
     end
 
-    # 计算Hubbard项之前, 首先预计算矩阵 M^{σ}_{n}(k, q, μ, ν) = conj(U^{σ}_{nμ}(k+q)) * U^{σ}_{nν}(k), 其中U为幺正变换矩阵 (Umesh)
+    # 计算Hubbard项之前, 首先预计算矩阵 M^{sigma}_{n}(k, q, μ, ν) = conj(U^{sigma}_{nmu}(k+q)) * U^{sigma}_{nnu}(k), 其中U为幺正变换矩阵 (Umesh)
     M = zeros(ComplexF64, Nspin, Nb, Nb, Nsub, 2, 2)
     for s = 1:Nspin, k = 0:Nb-1, q = 0:Nb-1, n = 1:Nsub, μ = 1:2, ν = 1:2
         kpq = mod(k + q, Nb)    # p short for plus
@@ -380,30 +380,30 @@ function spin_polaron2_udd_PED(Q, energies, Umesh, U)
     return evl, est, table
 end
 
-function spin_polaron_udd_spectrum(Umesh, energies, states, table, ωlims; δ=0.01)
+function spin_polaron_udd_spectrum(Umesh, energies, states, table, omegalims; delta=0.01)
     # 计算two-magnon谱函数
     Nb = size(Umesh, 2)
     Ns = length(table)   # PED得到每个本征态中成分基矢的数量
-    spectrums = zeros(length(ωlims))
+    spectrums = zeros(length(omegalims))
 
     # 预计算矩阵
     M = zeros(ComplexF64, Ns)
     for (basis, idx) in table
         k₁, k₂, k₃ = basis
-        # 探针：1/N^{1/2} * sum_{i} c^{†}_{iB↓} * β^†_{iA}
+        # 探针：1/N^{1/2} * sum_{i} c^{†}_{iB↓} * beta^†_{iA}
         M[idx] = (conj(Umesh[2,k₃+1,2,1]) * conj(Umesh[2,k₂+1,1,1]) - conj(Umesh[2,k₂+1,2,1]) * conj(Umesh[2,k₃+1,1,1])) * Umesh[1,k₁+1,1,1]
     end
 
-    for (i, ω) in enumerate(ωlims)
+    for (i, omega) in enumerate(omegalims)
         rgf = 0.0 + 0.0im           # rgf stands for retarded green function
         for m = 1:Ns
-            ωmq = energies[m]
+            omegamq = energies[m]
             state = states[:,m]
             val = 0.0 + 0.0im
             for c = 1:Ns
                 val += M[c] * state[c]
             end
-            rgf += 1/Nb^2 * abs2(val) / (ω - ωmq + 1im * δ)
+            rgf += 1/Nb^2 * abs2(val) / (omega - omegamq + 1im * delta)
         end
         spectrums[i] = -1/π * imag(rgf)
     end
@@ -450,7 +450,7 @@ function spin_polaron_uud_PED(Q, energies, Umesh, U)
        kinetics[idx,idx] = e₃ - e₂ - e₁
     end
 
-    # 计算Hubbard项之前, 首先预计算矩阵 M^{σ}_{n}(k, q) = conj(U^{σ}_{nl}(k+q)) * U^{σ}_{nl}(k), 其中U为幺正变换矩阵 (Umesh)
+    # 计算Hubbard项之前, 首先预计算矩阵 M^{sigma}_{n}(k, q) = conj(U^{sigma}_{nl}(k+q)) * U^{sigma}_{nl}(k), 其中U为幺正变换矩阵 (Umesh)
     M = zeros(ComplexF64, Nspin, Nb, Nb, Nsub)
     for s = 1:Nspin, k = 0:Nb-1, q = 0:Nb-1, n = 1:Nsub
         kpq = mod(k + q, Nb)    # p short for plus
@@ -498,30 +498,30 @@ function spin_polaron_uud_PED(Q, energies, Umesh, U)
     return evl, est, table
 end
 
-function spin_polaron_uud_spectrum(Umesh, energies, states, table, ωlims; δ=0.01)
+function spin_polaron_uud_spectrum(Umesh, energies, states, table, omegalims; delta=0.01)
     # 计算two-magnon谱函数
     Nb = size(Umesh, 2)
     Ns = length(table)   # PED得到每个本征态中成分基矢的数量
-    spectrums = zeros(length(ωlims))
+    spectrums = zeros(length(omegalims))
 
     # 预计算矩阵
     M = zeros(ComplexF64, Ns)
     for (basis, idx) in table
         k₁, k₂, k₃ = basis
-        # 探针：1/N^{1/2} * sum_{i} β^†_{iA} * c_{iB↑}
+        # 探针：1/N^{1/2} * sum_{i} beta^†_{iA} * c_{iB↑}
         M[idx] = conj(Umesh[2,k₃+1,1,1]) * (Umesh[1,k₂+1,1,1] * Umesh[1,k₁+1,2,1] - Umesh[1,k₁+1,1,1] * Umesh[1,k₂+1,2,1])
     end
 
-    for (i, ω) in enumerate(ωlims)
+    for (i, omega) in enumerate(omegalims)
         rgf = 0.0 + 0.0im           # rgf stands for retarded green function
         for m = 1:Ns
-            ωmq = energies[m]
+            omegamq = energies[m]
             state = states[:,m]
             val = 0.0 + 0.0im
             for c = 1:Ns
                 val += M[c] * state[c]
             end
-            rgf += 1/Nb^2 * abs2(val) / (ω - ωmq + 1im * δ)
+            rgf += 1/Nb^2 * abs2(val) / (omega - omegamq + 1im * delta)
         end
         spectrums[i] = -1/π * imag(rgf)
     end
@@ -572,7 +572,7 @@ function two_magnon_PED(Q, energies, Umesh, U)
         kinetics[idx,idx] = e₃ + e₄ - e₁ - e₂
     end
 
-    # 计算Hubbard项之前, 首先预计算矩阵 M^{σ}_{n}(k, q) = conj(U^{σ}_{nl}(k+q)) * U^{σ}_{nl}(k), 其中U为幺正变换矩阵 (Umesh)
+    # 计算Hubbard项之前, 首先预计算矩阵 M^{sigma}_{n}(k, q) = conj(U^{sigma}_{nl}(k+q)) * U^{sigma}_{nl}(k), 其中U为幺正变换矩阵 (Umesh)
     M = zeros(ComplexF64, Nspin, Nb, Nb, Nsub)
     for s = 1:Nspin, k = 0:Nb-1, q = 0:Nb-1, n = 1:Nsub
         kpq = mod(k + q, Nb)    # p short for plus
@@ -639,31 +639,31 @@ function two_magnon_PED(Q, energies, Umesh, U)
     return evl, est, table
 end
 
-function two_magnon_spectrum(Umesh, energies, states, table, ωlims; δ=0.01)
+function two_magnon_spectrum(Umesh, energies, states, table, omegalims; delta=0.01)
     # 计算two-magnon谱函数
     Nb = size(Umesh, 2)
     Ns = length(table)   # PED得到每个本征态中成分基矢的数量
-    spectrums = zeros(length(ωlims))
+    spectrums = zeros(length(omegalims))
 
     # 预计算矩阵
     M = zeros(ComplexF64, Ns)
     for (basis, idx) in table
         k₁, k₂, k₃, k₄ = basis
-        # 探针：1/N^{1/2} * sum_{i} β^†_{iA} * β^†_{iB}
+        # 探针：1/N^{1/2} * sum_{i} beta^†_{iA} * beta^†_{iB}
         M[idx] = (conj(Umesh[2,k₄+1,1,1]) * conj(Umesh[2,k₃+1,2,1]) - conj(Umesh[2,k₃+1,1,1]) * conj(Umesh[2,k₄+1,2,1])) * 
                     (Umesh[1,k₂+1,2,1] * Umesh[1,k₁+1,1,1] - Umesh[1,k₁+1,2,1] * Umesh[1,k₂+1,1,1])
     end
 
-    for (i, ω) in enumerate(ωlims)
+    for (i, omega) in enumerate(omegalims)
         rgf = 0.0 + 0.0im           # rgf stands for retarded green function
         for m = 1:Ns
-            ωmq = energies[m]
+            omegamq = energies[m]
             state = states[:,m]
             val = 0.0 + 0.0im
             for c = 1:Ns
                 val += M[c] * state[c]
             end
-            rgf += 1/Nb^3 * abs2(val) / (ω - ωmq + 1im * δ)
+            rgf += 1/Nb^3 * abs2(val) / (omega - omegamq + 1im * delta)
         end
         spectrums[i] = -1/π * imag(rgf)
     end
@@ -1041,122 +1041,139 @@ function quasiparticle(ne, nh, nband, Q, energies,
                          dim=dim, Nk=Nk, g=g, return_hamiltonian=return_hamiltonian)
 end
 
-function spin_down_electron_probe(Q, table, Umesh; dim, Nk, orbital_weights=nothing)
-    Nsub = size(Umesh, 3)
-    weights = orbital_weights === nothing ? ones(ComplexF64, Nsub) : orbital_weights
-    if length(weights) != Nsub
-        error("length(orbital_weights) must be equal to size(Umesh, 3).")
-    end
-
-    probe = zeros(ComplexF64, length(table))
-    for (basis, idx) in table
-        holes, electrons, bands = basis
-        if length(holes) != 0 || length(electrons) != 1
-            error("spin_down_electron_probe expects a basis with ne=1 and nh=0.")
-        end
-        ik = electrons[1]
-        μ = bands[1]
-        probe[idx] = sum(weights[n] * conj(Umesh[2,ik+1,n,μ]) for n = 1:Nsub)
-    end
-    return probe
+function _probe_phase(ik, r, Nk, sign)
+    k = _qp_momentum_tuple(ik, Nk)
+    phase = sum(k[a] * r[a] / Nk[a] for a = 1:length(Nk))
+    return exp(sign * 2pi * 1im * phase)
 end
 
-function magnon_probe(Q, table, Umesh; dim, Nk)
-    probe = zeros(ComplexF64, length(table))
-    for (basis, idx) in table
-        holes, electrons, bands = basis
-        if length(holes) != 1 || length(electrons) != 1
-            error("magnon_probe expects a basis with ne=1 and nh=1.")
-        end
-        ih = holes[1]
-        ie = electrons[1]
-        μ = bands[1]
-        probe[idx] = sum(conj(Umesh[2,ie+1,n,μ]) * Umesh[1,ih+1,n,1] for n = 1:size(Umesh, 3))
-    end
-    return probe
+function _probe_det(matrix)
+    n = size(matrix, 1)
+    return n == 0 ? one(eltype(matrix)) : det(matrix)
 end
 
-function spin_polaron_udd_probe(Q, table, Umesh; dim, Nk, A=1, B=2)
-    if size(Umesh, 3) < max(A, B)
-        error("Umesh does not contain the requested A/B sublattices.")
+function _probe_electron_element(op, ik, μ, Umesh, Nk)
+    dim = length(Nk)
+    r = op.r isa Tuple ? op.r : Tuple(op.r)
+    sub = op.sub
+    if length(r) != dim || !(sub isa Integer) || sub < 1 || sub > size(Umesh, 3)
+        error("Each electron probe operator must provide valid fields (r, sub).")
     end
-
-    probe = zeros(ComplexF64, length(table))
-    for (basis, idx) in table
-        holes, electrons, bands = basis
-        if length(holes) != 1 || length(electrons) != 2
-            error("spin_polaron_udd_probe expects a basis with ne=2 and nh=1.")
-        end
-
-        ih = holes[1]
-        ie₁, ie₂ = electrons
-        μ₁, μ₂ = bands
-
-        down_pair = conj(Umesh[2,ie₂+1,B,μ₂]) * conj(Umesh[2,ie₁+1,A,μ₁]) -
-                    conj(Umesh[2,ie₁+1,B,μ₁]) * conj(Umesh[2,ie₂+1,A,μ₂])
-        probe[idx] = down_pair * Umesh[1,ih+1,A,1]
-    end
-    return probe
+    return _probe_phase(ik, r, Nk, -1) * conj(Umesh[2,ik+1,sub,μ])
 end
 
-function spin_polaron_uud_probe(Q, table, Umesh; dim, Nk, A=1, B=2)
-    if size(Umesh, 3) < max(A, B)
-        error("Umesh does not contain the requested A/B sublattices.")
+function _probe_hole_element(op, ik, Umesh, Nk)
+    dim = length(Nk)
+    r = op.r isa Tuple ? op.r : Tuple(op.r)
+    sub = op.sub
+    if length(r) != dim || !(sub isa Integer) || sub < 1 || sub > size(Umesh, 3)
+        error("Each hole probe operator must provide valid fields (r, sub).")
     end
-
-    probe = zeros(ComplexF64, length(table))
-    for (basis, idx) in table
-        holes, electrons, bands = basis
-        if length(holes) != 2 || length(electrons) != 1
-            error("spin_polaron_uud_probe expects a basis with ne=1 and nh=2.")
-        end
-
-        ih₁, ih₂ = holes
-        ie = electrons[1]
-        μ = bands[1]
-
-        hole_pair = Umesh[1,ih₂+1,A,1] * Umesh[1,ih₁+1,B,1] -
-                    Umesh[1,ih₁+1,A,1] * Umesh[1,ih₂+1,B,1]
-        probe[idx] = conj(Umesh[2,ie+1,A,μ]) * hole_pair
-    end
-    return probe
+    return _probe_phase(ik, r, Nk, +1) * Umesh[1,ik+1,sub,1]
 end
 
-function two_magnon_probe(Q, table, Umesh; dim, Nk, A=1, B=2)
-    if size(Umesh, 3) < max(A, B)
-        error("Umesh does not contain the requested A/B sublattices.")
-    end
+"""
+    probe(Q, table, Umesh; holes, electrons, dim, Nk)
 
-    probe = zeros(ComplexF64, length(table))
+Project an ordered real-space composite probe operator into the canonical
+many-body basis stored in `table`. The return value is a vector whose `idx`-th
+entry is the coefficient of the `idx`-th basis state.
+
+Each item in `holes` or `electrons` is a named tuple `(r=(...), sub=n)`, where
+`r` is the unit-cell offset and `sub` is the sublattice/orbital index. The order
+inside `holes` and `electrons` is the operator order. The function uses
+determinants to include the fermionic signs needed to map that operator order to
+the canonical order used by `table`.
+
+Examples in one dimension with two sublattices `A=1`, `B=2`:
+
+```julia
+A = 1; B = 2
+
+# Single spin-down electron on sublattice A.
+p = probe(Q, table, Umesh;
+          holes=[],
+          electrons=[(r=(0,), sub=A)],
+          dim=1, Nk=(Nb,))
+
+# Same-cell magnon summed over A and B.
+p = probe(Q, table, Umesh; holes=[(r=(0,), sub=A)], electrons=[(r=(0,), sub=A)], dim=1, Nk=(Nb,)) +
+    probe(Q, table, Umesh; holes=[(r=(0,), sub=B)], electrons=[(r=(0,), sub=B)], dim=1, Nk=(Nb,))
+
+# UDD spin polaron: c†_{A↓} c†_{B↓} c_{A↑}.
+p = probe(Q, table, Umesh;
+          holes=[(r=(0,), sub=A)],
+          electrons=[(r=(0,), sub=A), (r=(0,), sub=B)],
+          dim=1, Nk=(Nb,))
+
+# UUD spin polaron matching the old convention.
+p = probe(Q, table, Umesh;
+          holes=[(r=(0,), sub=B), (r=(0,), sub=A)],
+          electrons=[(r=(0,), sub=A)],
+          dim=1, Nk=(Nb,))
+
+# Two-magnon probe matching the old convention.
+p = probe(Q, table, Umesh;
+          holes=[(r=(0,), sub=A), (r=(0,), sub=B)],
+          electrons=[(r=(0,), sub=B), (r=(0,), sub=A)],
+          dim=1, Nk=(Nb,))
+```
+"""
+function probe(Q, table, Umesh; holes, electrons, dim, Nk)
+    Nk_tuple = _qp_check_Nk(dim, Nk)
+    holes = collect(holes)
+    electrons = collect(electrons)
+    nh = length(holes)
+    ne = length(electrons)
+
+    probe_vector = zeros(ComplexF64, length(table))
     for (basis, idx) in table
-        holes, electrons, bands = basis
-        if length(holes) != 2 || length(electrons) != 2
-            error("two_magnon_probe expects a basis with ne=2 and nh=2.")
+        basis_holes, basis_electrons, basis_bands = basis
+        if length(basis_holes) != nh || length(basis_electrons) != ne
+            error("The number of probe operators must match the particle content of table.")
         end
 
-        ih₁, ih₂ = holes
-        ie₁, ie₂ = electrons
-        μ₁, μ₂ = bands
+        electron_matrix = Matrix{ComplexF64}(undef, ne, ne)
+        for row = 1:ne, col = 1:ne
+            electron_matrix[row,col] = _probe_electron_element(
+                electrons[row], basis_electrons[col], basis_bands[col], Umesh, Nk_tuple
+            )
+        end
 
-        down_pair = conj(Umesh[2,ie₂+1,A,μ₂]) * conj(Umesh[2,ie₁+1,B,μ₁]) -
-                    conj(Umesh[2,ie₁+1,A,μ₁]) * conj(Umesh[2,ie₂+1,B,μ₂])
-        hole_pair = Umesh[1,ih₂+1,B,1] * Umesh[1,ih₁+1,A,1] -
-                    Umesh[1,ih₁+1,B,1] * Umesh[1,ih₂+1,A,1]
-        probe[idx] = down_pair * hole_pair
+        hole_matrix = Matrix{ComplexF64}(undef, nh, nh)
+        for row = 1:nh, col = 1:nh
+            hole_matrix[row,col] = _probe_hole_element(
+                holes[row], basis_holes[col], Umesh, Nk_tuple
+            )
+        end
+
+        probe_vector[idx] = _probe_det(electron_matrix) * _probe_det(hole_matrix)
     end
-    return probe
+
+    return probe_vector
 end
 
-function _spectral_function_single(result, Q, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
-    probe_vector = probe(Q, result.table, Umesh; dim=dim, Nk=Nk)
-    spectra = zeros(Float64, length(ωlims))
+function _spectral_normalization(result, Nk)
+    basis = first(keys(result.table))
+    nh = length(basis[1])
+    ne = length(basis[2])
+    return 1 / prod(Nk)^(nh + ne - 1)
+end
 
-    for (i, ω) in enumerate(ωlims)
+function _spectral_function_single(result, omegalims, probe_vector; Nk, eta=0.01)
+    if length(probe_vector) != length(result.table)
+        error("length(probe_vector) must be equal to length(result.table).")
+    end
+
+    prefactor = _spectral_normalization(result, Nk)
+    spectra = zeros(Float64, length(omegalims))
+
+    for (i, omega) in enumerate(omegalims)
         rgf = 0.0 + 0.0im
         for m = 1:length(result.values)
             state = result.vectors[:,m]
             amplitude = sum(probe_vector[c] * state[c] for c = 1:length(probe_vector))
-            rgf += prefactor * abs2(amplitude) / (ω - result.values[m] + 1im * η)
+            rgf += prefactor * abs2(amplitude) / (omega - result.values[m] + 1im * eta)
         end
         spectra[i] = -imag(rgf) / π
     end
@@ -1165,39 +1182,37 @@ function _spectral_function_single(result, Q, ωlims, Umesh, probe; dim, Nk, η=
 end
 
 """
-    spectral_function(result, Q, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
-    spectral_function(results, Qs, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
+    spectral_function(result, omegalims, probe_vector; Nk, eta=0.01)
+    spectral_function(results, omegalims, probe_vectors; Nk, eta=0.01)
 
-Compute the spectral function from quasiparticle eigenvalues/eigenvectors and
-an arbitrary probe function.
+Compute the spectral function from quasiparticle eigenvalues/eigenvectors and a
+probe coefficient vector.
 
-The probe must have signature
+The probe vector is usually produced by
 
-    probe(Q, table, Umesh; dim, Nk) -> Vector{ComplexF64}
+    p = probe(Q, result.table, Umesh; holes=..., electrons=..., dim=dim, Nk=Nk)
 
-and should return the probe matrix element for each basis state listed in
-`table`. The contraction convention follows the older spectrum functions in
-this file: the matrix element for eigenstate `m` is computed as
+The contraction convention follows the older spectrum functions in this file:
+the matrix element for eigenstate `m` is computed as
+
 `sum(probe_vector[c] * result.vectors[c,m])`.
 
-Use `prefactor` to include the momentum-sum normalization of the chosen probe,
-for example `1/prod(Nk)` for the magnon probe and `1/prod(Nk)^2` for the UDD
-spin-polaron probe used above.
+The momentum-sum normalization is included internally as
+`1 / prod(Nk)^(ne + nh - 1)`, where `ne` and `nh` are inferred from
+`result.table`.
 """
-function spectral_function(result::NamedTuple, Q, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
-    return _spectral_function_single(result, Q, ωlims, Umesh, probe;
-                                     dim=dim, Nk=Nk, η=η, prefactor=prefactor)
+function spectral_function(result::NamedTuple, omegalims, probe_vector; Nk, eta=0.01)
+    return _spectral_function_single(result, omegalims, probe_vector; Nk=Nk, eta=eta)
 end
 
-function spectral_function(results::AbstractVector, Qs, ωlims, Umesh, probe; dim, Nk, η=0.01, prefactor=1.0)
-    if length(results) != length(Qs)
-        error("length(results) must be equal to length(Qs).")
+function spectral_function(results::AbstractVector, omegalims, probe_vectors::AbstractVector; Nk, eta=0.01)
+    if length(results) != length(probe_vectors)
+        error("length(results) must be equal to length(probe_vectors).")
     end
 
-    spectra = zeros(Float64, length(results), length(ωlims))
-    for (i, (result, Q)) in enumerate(zip(results, Qs))
-        spectra[i,:] = _spectral_function_single(result, Q, ωlims, Umesh, probe;
-                                                 dim=dim, Nk=Nk, η=η, prefactor=prefactor)
+    spectra = zeros(Float64, length(results), length(omegalims))
+    for (i, (result, probe_vector)) in enumerate(zip(results, probe_vectors))
+        spectra[i,:] = _spectral_function_single(result, omegalims, probe_vector; Nk=Nk, eta=eta)
     end
     return spectra
 end

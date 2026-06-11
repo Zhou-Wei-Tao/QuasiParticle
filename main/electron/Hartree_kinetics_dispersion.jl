@@ -1,4 +1,4 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 include("../Tasaki_boundstate_PED.jl")
@@ -13,7 +13,7 @@ function hartree_kinetics_dispersion( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], dis
     Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
     for i = 1:Nb, s = 1:2
         k = (i - 1) * 2π / Nb
-        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Δ=Δ)
+        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
     # Single spin-down electron PED calculation

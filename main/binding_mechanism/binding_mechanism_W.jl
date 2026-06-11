@@ -1,4 +1,4 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 include("../Tasaki_boundstate_PED.jl")
@@ -25,9 +25,9 @@ for (i, Δ) in enumerate(Δlims)
     Umesh3 = zeros(ComplexF64, 2, Nb, 2, 2)
     for j = 1:Nb, s = 1:2
         k = (j - 1) * 2π / Nb
-        energies1[s,j,:], Umesh1[s,j,:,:] = Tasaki_model(k, 1; Δ=Δ)          # δ = 1.0, spin polaron at Q = 0
-        energies2[s,j,:], Umesh2[s,j,:,:] = Tasaki_model(k, 1.5; Δ=Δ)        # δ = 1.5, spin polaron at Q = π
-        energies3[s,j,:], Umesh3[s,j,:,:] = Tasaki_model(k, 2/√3; Δ=Δ)        # δ = 1.5, magnon at Q = 0
+        energies1[s,j,:], Umesh1[s,j,:,:] = Tasaki_model(k, 1; Delta=Δ)          # δ = 1.0, spin polaron at Q = 0
+        energies2[s,j,:], Umesh2[s,j,:,:] = Tasaki_model(k, 1.5; Delta=Δ)        # δ = 1.5, spin polaron at Q = π
+        energies3[s,j,:], Umesh3[s,j,:,:] = Tasaki_model(k, 2/√3; Delta=Δ)        # δ = 1.5, magnon at Q = 0
     end
 
     evl_mag = one_magnon_PED(0, energies1, Umesh1, U)[1]

@@ -1,4 +1,4 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 include("../Tasaki_boundstate_PED.jl")
@@ -14,7 +14,7 @@ function spin_polaron_spectrum( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
     for i = 1:Nb, s = 1:2
         k = (i - 1) * 2π / Nb
-        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Δ=Δ)
+        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
     # Spin polaron PED calculation (one spin-up hole and two spin-down electrons)
@@ -24,7 +24,7 @@ function spin_polaron_spectrum( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     for Q = 0:Nb
         evl, est, table = spin_polaron_udd_PED(Q, energies, Umesh, U)
         push!(spinpolaron_udd_energies, evl)
-        spectrum = spin_polaron_udd_spectrum(Umesh, evl, est, table, spinpolaron_udd_ωlims; δ=0.007)
+        spectrum = spin_polaron_udd_spectrum(Umesh, evl, est, table, spinpolaron_udd_ωlims; delta=0.007)
         push!(spinpolaron_udd_spectrums, spectrum)
     end
 

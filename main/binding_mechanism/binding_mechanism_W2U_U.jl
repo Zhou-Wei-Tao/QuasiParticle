@@ -1,4 +1,4 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 include("../Tasaki_boundstate_PED.jl")
@@ -25,7 +25,7 @@ for (i, U) in enumerate(Ulims)
     Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
     for j = 1:Nb, s = 1:2
         k = (j - 1) * 2π / Nb
-        energies[s,j,:], Umesh[s,j,:,:] = Tasaki_model(k, δ; Δ=Δ)
+        energies[s,j,:], Umesh[s,j,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
     # Calculate the Hartree dispersion and its width

@@ -1,4 +1,4 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 include("../Tasaki_boundstate_PED.jl")
@@ -10,7 +10,7 @@ function electron_band( ; Nb=96, δ=1.5, Δ=0.0, display_fig=true)
     println("=====================================================")
 
     x_data = range(0, 2π, length=Nb+1)
-    energies = [Tasaki_model(k, δ; Δ=Δ)[1] for k = x_data]
+    energies = [Tasaki_model(k, δ; Delta=Δ)[1] for k = x_data]
     energies = stack(energies; dims=1)
 
     if display_fig == true

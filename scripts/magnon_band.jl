@@ -1,11 +1,11 @@
 ﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
-include("../Tasaki_boundstate_PED.jl")
+include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
 
-function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
+function magnon_band( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
     println("=====================================================")
-    println("Calculating magnon spectrum with parameters:")
+    println("Calculating magnon band with parameters:")
     println("Nb = $Nb   δ = $δ    Δ = $Δ    U = $U")
     println("=====================================================")
 
@@ -14,7 +14,7 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
     Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
     for i = 1:Nb, s = 1:2
         k = (i - 1) * 2π / Nb
-        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ)
+        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
     E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
@@ -34,16 +34,10 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
 
     # One magnon quasiparticle calculation
     onemagnon_energies = zeros(Nb + 1, Nb)
-    onemagnon_ωlims = 0:0.001:0.6
-    onemagnon_spectrums = zeros(Nb + 1, length(onemagnon_ωlims))
 
     for Q = 0:Nb
         result = quasiparticle(1, 1, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
-        probe_vector =
-            probe(Q, result.table, Umesh; holes=[(r=(0,), sub=1)], electrons=[(r=(0,), sub=1)], dim=1, Nk=(Nb,)) +
-            probe(Q, result.table, Umesh; holes=[(r=(0,), sub=2)], electrons=[(r=(0,), sub=2)], dim=1, Nk=(Nb,))
         onemagnon_energies[Q+1,:] = result.values
-        onemagnon_spectrums[Q+1,:] = spectral_function(result, onemagnon_ωlims, probe_vector; Nk=(Nb,), eta=0.003)
     end
 
     if display_fig == true
@@ -60,38 +54,70 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
 
         x_axis = 0:Nb
 
-        mesh = ax.pcolormesh(x_axis, onemagnon_ωlims, onemagnon_spectrums' .+ 1e-1, 
-            cmap="inferno",
-            shading="auto", 
-            rasterized=true,
-            norm=plt.matplotlib.colors.LogNorm()
+        ax.set_rasterization_zorder(0)
+
+        lower_bound = eh_cont_boundary[:,1]
+        upper_bound = eh_cont_boundary[:,2]
+
+        ax.fill_between(x_axis, lower_bound, upper_bound,
+            color = "lightgray",
+            alpha = 0.7,
+            edgecolor = "none",
+            label = L"\tilde{\varepsilon}^{\downarrow}_{e}(k+q) + \varepsilon^{\uparrow}_{h}(k)",
+            zorder = -30
         )
 
-        cbar = fig.colorbar(mesh, ax=ax)
-        cbar.ax.tick_params(labelsize=10, direction="out")
-        cbar.locator = plt.matplotlib.ticker.LogLocator(base=10.0, numticks=15)
+        num_bands = size(onemagnon_energies, 2)
+
+        ax.scatter(x_axis, onemagnon_energies[:,1], 
+                s = 4.0,
+                color = "royalblue",
+                marker = "o",
+                edgecolors = "none",
+                alpha = 1.0,
+                rasterized = -10
+            )
+
+        ax.scatter(x_axis, onemagnon_energies[:,2], 
+                s = 4.0,
+                color = "firebrick",
+                marker = "o",
+                edgecolors = "none",
+                alpha = 1.0,
+                rasterized = -10
+            )
+
+        for i in 3:num_bands
+            ax.scatter(x_axis, onemagnon_energies[:,i], 
+                s = 1,
+                color = "gray",
+                marker = "o",
+                edgecolors = "none",
+                alpha = 1.0,
+                rasterized = -20
+            )
+        end
 
         ax.set_title("δ = $(round(δ, digits=2)) Δ=$(Δ) U=($(U[1]),$(U[2]))", fontsize=12)
         ax.set_xlim(0, Nb)
         ax.set_xticks([0, Nb/2, Nb])
         ax.set_xticklabels([L"0", L"\pi", L"2\pi"])
-        ax.set_ylim(minimum(onemagnon_ωlims), maximum(onemagnon_ωlims))
         ax.set_ylabel(L"E(k)")
+        ax.set_ylim(0, 0.6)
+        ax.legend(fontsize=8)
 
         plt.tight_layout(pad=0.5)
-        plt.savefig("magnon_spec_Nb$(Nb)_delta$(round(δ, digits=2))_Delta$(Δ)_U$(U[1])_$(U[2]).pdf")
+        plt.savefig("magnon_band_Nb$(Nb)_delta$(round(δ, digits=2))_Delta$(Δ)_U$(U[1])_$(U[2]).pdf")
         display(fig)   # show figure
         return (
             fig = fig, 
             ax = ax, 
-            energies = onemagnon_energies,
-            spectrum = onemagnon_spectrums,
+            energies = onemagnon_energies, 
             params = (Nb = Nb, δ = δ, Δ = Δ, U = U)
         )
     else
         return (
-            energies = onemagnon_energies,
-            spectrum = onemagnon_spectrums,
+            energies = onemagnon_energies, 
             params = (Nb = Nb, δ = δ, Δ = Δ, U = U)
         )
     end

@@ -1,9 +1,9 @@
 ﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
-include("../Tasaki_boundstate_PED.jl")
+include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
 
-function spin_polaron_spectrum( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
+function spin_polaron_spectrum_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
     println("=====================================================")
     println("Calculating spin polaron spectrum with parameters:")
     println("Nb = $Nb   δ = $δ    Δ = $Δ    U = $U")
@@ -19,24 +19,24 @@ function spin_polaron_spectrum( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
 
     E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
 
-    # Spin polaron quasiparticle calculation (one spin-up hole and two spin-down electrons)
-    spinpolaron_udd_energies = Vector{Float64}[]
-    spinpolaron_udd_ωlims = 0.4:0.001:1.1
-    spinpolaron_udd_spectrums = Vector{Float64}[]
+    # Spin polaron quasiparticle calculation (two spin-up holes and one spin-down electron)
+    spinpolaron_uud_energies = Vector{Float64}[]
+    spinpolaron_uud_ωlims = 0:0.001:0.6
+    spinpolaron_uud_spectrums = Vector{Float64}[]
     for Q = 0:Nb
-        result = quasiparticle(2, 1, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(1, 2, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
         probe_vector = probe(Q, result.table, Umesh;
-                             holes=[(r=(0,), sub=1)],
-                             electrons=[(r=(0,), sub=1), (r=(0,), sub=2)],
+                             holes=[(r=(0,), sub=2), (r=(0,), sub=1)],
+                             electrons=[(r=(0,), sub=1)],
                              dim=1, Nk=(Nb,))
-        push!(spinpolaron_udd_energies, result.values)
-        spectrum = spectral_function(result, spinpolaron_udd_ωlims, probe_vector; Nk=(Nb,), eta=0.007)
-        push!(spinpolaron_udd_spectrums, spectrum)
+        push!(spinpolaron_uud_energies, result.values)
+        spectrum = spectral_function(result, spinpolaron_uud_ωlims, probe_vector; Nk=(Nb,), eta=0.007)
+        push!(spinpolaron_uud_spectrums, spectrum)
     end
 
     # Reshape the data
-    spinpolaron_udd_energies = stack(spinpolaron_udd_energies; dims=1)
-    spinpolaron_udd_spectrums = stack(spinpolaron_udd_spectrums; dims=1)
+    spinpolaron_uud_energies = stack(spinpolaron_uud_energies; dims=1)
+    spinpolaron_uud_spectrums = stack(spinpolaron_uud_spectrums; dims=1)
 
     if display_fig == true
         # Plot
@@ -52,7 +52,7 @@ function spin_polaron_spectrum( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
 
         x_axis = 0:Nb
 
-        mesh = ax.pcolormesh(x_axis, spinpolaron_udd_ωlims, spinpolaron_udd_spectrums' .+ 1e-1, 
+        mesh = ax.pcolormesh(x_axis, spinpolaron_uud_ωlims, spinpolaron_uud_spectrums' .+ 1e-1, 
             cmap="inferno",
             shading="auto", 
             rasterized=true,
@@ -71,24 +71,24 @@ function spin_polaron_spectrum( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
         ax.set_xlim(0, Nb)
         ax.set_xticks([0, Nb/2, Nb])
         ax.set_xticklabels([L"0", L"\pi", L"2\pi"])
-        ax.set_ylim(0.4, 1.1)
+        ax.set_ylim(0, 0.6)
 
         ax.set_ylabel(L"E(k)")
 
         plt.tight_layout(pad=0.5)
-        plt.savefig("spinpolaron_spec_Nb$(Nb)_delta$(round(δ, digits=2))_Delta$(Δ)_U$(U[1])_$(U[2]).pdf")
+        plt.savefig("spinpolaron_spec_uud_Nb$(Nb)_delta$(round(δ, digits=2))_Delta$(Δ)_U$(U[1])_$(U[2]).pdf")
         display(fig)   # show figure
         return (
             fig = fig, 
             ax = ax, 
-            energies = spinpolaron_udd_energies, 
-            spectrum = spinpolaron_udd_spectrums,
+            energies = spinpolaron_uud_energies, 
+            spectrum = spinpolaron_uud_spectrums,
             params = (Nb = Nb, δ = δ, Δ = Δ, U = U)
         )
     else
         return (
-            energies = spinpolaron_udd_energies, 
-            spectrum = spinpolaron_udd_spectrums,
+            energies = spinpolaron_uud_energies, 
+            spectrum = spinpolaron_uud_spectrums,
             params = (Nb = Nb, δ = δ, Δ = Δ, U = U)
         )
     end

@@ -1,33 +1,35 @@
 ﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
-include("../Tasaki_boundstate_PED.jl")
+include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
 
-# Prepare the energies and Umesh for bound state PED calculation
+# System size
 Nb = 48
-energies1 = zeros(2, Nb, 2)
-Umesh1 = zeros(ComplexF64, 2, Nb, 2, 2)
-energies2 = zeros(2, Nb, 2)
-Umesh2 = zeros(ComplexF64, 2, Nb, 2, 2)
-energies3 = zeros(2, Nb, 2)
-Umesh3 = zeros(ComplexF64, 2, Nb, 2, 2)
-for i = 1:Nb, s = 1:2
-    k = (i - 1) * 2π / Nb
-    energies1[s,i,:], Umesh1[s,i,:,:] = Tasaki_model(k, 1; Delta=0)          # δ = 1.0, spin polaron at Q = 0
-    energies2[s,i,:], Umesh2[s,i,:,:] = Tasaki_model(k, 1.5; Delta=0)        # δ = 1.5, spin polaron at Q = π
-    energies3[s,i,:], Umesh3[s,i,:,:] = Tasaki_model(k, 2/√3; Delta=0)        # δ = 1.5, magnon at Q = 0
-end
 
-# Define the Hubbard terms for two sublattices
-Ulims = 0.2:0.1:3.5
+# Define the Tasaki parameters and the Hubbard terms
+Δlims = 0:0.01:0.3
+U = [1, 1]
 
 binding_energies_mag = []
 binding_energies_sp1 = []
 binding_energies_sp2 = []
 binding_energies_sph = []
 # Spin polaron PED calculation (one spin-up hole and two spin-down electrons)
-for (i, U) in enumerate(Ulims)
-    U = [U, U]
+for (i, Δ) in enumerate(Δlims)
+    # Calculate the electron energies and Umesh
+    energies1 = zeros(2, Nb, 2)
+    Umesh1 = zeros(ComplexF64, 2, Nb, 2, 2)
+    energies2 = zeros(2, Nb, 2)
+    Umesh2 = zeros(ComplexF64, 2, Nb, 2, 2)
+    energies3 = zeros(2, Nb, 2)
+    Umesh3 = zeros(ComplexF64, 2, Nb, 2, 2)
+    for j = 1:Nb, s = 1:2
+        k = (j - 1) * 2π / Nb
+        energies1[s,j,:], Umesh1[s,j,:,:] = Tasaki_model(k, 1; Delta=Δ)          # δ = 1.0, spin polaron at Q = 0
+        energies2[s,j,:], Umesh2[s,j,:,:] = Tasaki_model(k, 1.5; Delta=Δ)        # δ = 1.5, spin polaron at Q = π
+        energies3[s,j,:], Umesh3[s,j,:,:] = Tasaki_model(k, 2/√3; Delta=Δ)        # δ = 1.5, magnon at Q = 0
+    end
+
     E1, S1 = _E_and_S(Umesh1, U; dim=1, Nk=(Nb,))
     E2, S2 = _E_and_S(Umesh2, U; dim=1, Nk=(Nb,))
     E3, S3 = _E_and_S(Umesh3, U; dim=1, Nk=(Nb,))
@@ -64,35 +66,35 @@ function get_light_color(color_name::String, white_ratio::Float64)
     return (new_r, new_g, new_b)
 end
 
-ax1.plot(Ulims, binding_energies_sp1, 
-    color="deepskyblue", linewidth=2,
-    marker="o", markersize=5, markerfacecolor=get_light_color("deepskyblue", 0.4), markeredgewidth=1.2
+ax1.plot(Δlims, binding_energies_sp1, 
+    color="steelblue", linewidth=2,
+    marker="o", markersize=5, markerfacecolor=get_light_color("steelblue", 0.4), markeredgewidth=1.2
 )
-ax1.plot(Ulims, binding_energies_sp2, 
+ax1.plot(Δlims, binding_energies_sp2, 
     color="royalblue", linewidth=2,
     marker="o", markersize=5, markerfacecolor=get_light_color("royalblue", 0.4), markeredgewidth=1.2,
 )
-ax1.plot(Ulims, binding_energies_sph, 
+ax1.plot(Δlims, binding_energies_sph, 
     color="darkblue", linewidth=2,
     marker="s", markersize=5, markerfacecolor=get_light_color("darkblue", 0.4), markeredgewidth=1.2,
 )
 
 ax1.set_ylabel(L"E_{b}", labelpad=2)
 ax1.tick_params(axis="y", labelcolor="royalblue")
-ax1.set_ylim(0, 0.2)
-ax1.set_yticks(0:0.05:0.2)
+# ax1.set_ylim(0, 0.2)
+# ax1.set_yticks(0:0.05:0.2)
 
 
 ax2 = ax1.twinx() 
 
-ax2.plot(Ulims, binding_energies_mag, 
+ax2.plot(Δlims, binding_energies_mag, 
     color="firebrick", linewidth=1.5, linestyle="--", alpha=0.8,
 )
 
 # ax2.set_ylabel(L"E^{mag}_{b}", color="forestgreen", rotation=270, labelpad=15)
 ax2.tick_params(axis="y", labelcolor="firebrick")
-ax2.set_ylim(0, 1)
-ax2.set_yticks(0:0.2:1)
+# ax2.set_ylim(0, 1)
+# ax2.set_yticks(0:0.2:1)
 
 # ax1.text(2.2, 0.10, L"$\delta=1.5 \ \ q=\pi$", 
 #     rotation=35,
@@ -119,7 +121,7 @@ ax2.set_yticks(0:0.2:1)
 # )
 
 ax1.grid(true, linestyle="--", alpha=0.5)
-ax1.set_xlabel(L"U", labelpad=2)
+ax1.set_xlabel(L"\Delta", labelpad=2)
 plt.tight_layout()
 # plt.savefig("binding_with_U_with_Delta.pdf")
 display(fig)   # show figure

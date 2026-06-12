@@ -1,11 +1,11 @@
-using Distributed
+﻿using Distributed
 using DelimitedFiles
 
 addprocs(24)
 
 @everywhere using SharedArrays
 @everywhere using LinearAlgebra
-@everywhere include(joinpath(@__DIR__, "..", "Tasaki_boundstate_PED.jl"))
+@everywhere include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
 @everywhere begin
     Nb = 48
     delta = 1.8

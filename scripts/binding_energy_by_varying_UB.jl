@@ -1,7 +1,7 @@
-using LinearAlgebra: eigen, Hermitian
+﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
-include("../Tasaki_boundstate_PED.jl")
+include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
 
 # Prepare the energies and Umesh for bound state PED calculation
 Nb = 24

@@ -1,7 +1,7 @@
 ﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
-include("../Tasaki_boundstate_PED.jl")
+include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
 
 function hartree_kinetics_dispersion( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
     println("=====================================================")

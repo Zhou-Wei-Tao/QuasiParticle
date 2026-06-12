@@ -1,7 +1,6 @@
 using DelimitedFiles
 using LaTeXStrings
 import PythonPlot as plt
-include("../Tasaki_boundstate_PED.jl")
 
 # 读取数据
 data = readdlm(joinpath(@__DIR__, "binding_energies_Nb48_delta1.15.txt"))

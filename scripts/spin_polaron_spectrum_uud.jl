@@ -1,7 +1,9 @@
 ﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
-include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
+import Pkg
+Pkg.activate(joinpath(@__DIR__, ".."))
+using Quasiparticle
 
 function spin_polaron_spectrum_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
     println("=====================================================")

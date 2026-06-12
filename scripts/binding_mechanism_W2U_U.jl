@@ -1,7 +1,9 @@
 ﻿using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
-include(joinpath(@__DIR__, "Tasaki_boundstate_PED.jl"))
+import Pkg
+Pkg.activate(joinpath(@__DIR__, ".."))
+using Quasiparticle
 
 # Define the k-mesh of the electron
 Nb = 48

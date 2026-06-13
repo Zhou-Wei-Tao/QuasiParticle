@@ -312,6 +312,39 @@ function _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk; return_h
     return (values=values, vectors=vectors, table=table)
 end
 
+# Pack a collection of fixed-Q quasiparticle results into arrays whose shape
+# follows the input Q grid. For a one-dimensional path this gives
+# values[iq][band], while for a two-dimensional grid it gives
+# values[iq1, iq2][band].
+function _qp_pack_results(Qgrid, results; return_hamiltonian=false)
+    values = Array{Vector{Float64}}(undef, size(Qgrid))
+    vectors = Array{Matrix{ComplexF64}}(undef, size(Qgrid))
+    tables = Array{Dict{Tuple, Int}}(undef, size(Qgrid))
+    hamiltonians = return_hamiltonian ? Array{Matrix{ComplexF64}}(undef, size(Qgrid)) : nothing
+
+    for I in CartesianIndices(Qgrid)
+        result = results[I]
+        values[I] = result.values
+        vectors[I] = result.vectors
+        tables[I] = result.table
+        if return_hamiltonian
+            hamiltonians[I] = result.hamiltonian
+        end
+    end
+
+    if return_hamiltonian
+        return (Q=Qgrid, values=values, vectors=vectors, table=tables, hamiltonian=hamiltonians)
+    end
+    return (Q=Qgrid, values=values, vectors=vectors, table=tables)
+end
+
+function _qp_is_multi_result(result::NamedTuple)
+    return :Q in keys(result) &&
+           result.values isa AbstractArray &&
+           !isempty(result.values) &&
+           first(result.values) isa AbstractVector
+end
+
 """
     quasiparticle(ne, nh, nband, Q, energies, E, S; dim, Nk, g=nothing, return_hamiltonian=false)
     quasiparticle(ne, nh, nband, Q, energies, Umesh, U; dim, Nk, g=nothing, return_hamiltonian=false)
@@ -344,7 +377,12 @@ Arguments:
 - `g`: reciprocal lattice vectors. If omitted, `Q` is treated as an integer
   grid coordinate.
 
-Returns a named tuple with `values`, `vectors`, and `table`. If
+For a single `Q`, returns a named tuple with `values`, `vectors`, and `table`.
+For a collection of momenta, returns a named tuple with `Q`, `values`,
+`vectors`, and `table`, where the shape of `values`, `vectors`, and `table`
+follows the shape of the input momentum grid. For example, along a
+one-dimensional path use `result.values[iq][band]`, while on a two-dimensional
+momentum grid use `result.values[iq1, iq2][band]`. If
 `return_hamiltonian=true`, the returned tuple also includes `hamiltonian`.
 """
 function quasiparticle(ne, nh, nband, Q, energies,
@@ -362,9 +400,15 @@ function quasiparticle(ne, nh, nband, Q, energies,
     end
 
     if !_qp_is_single_Q(Q, dim)
-        return [quasiparticle(ne, nh, nband, q, energies, E, S;
-                              dim=dim, Nk=Nk_tuple, g=g, return_hamiltonian=return_hamiltonian)
-                for q in Q]
+        Qgrid = collect(Q)
+        results = Array{Any}(undef, size(Qgrid))
+        for I in CartesianIndices(Qgrid)
+            q = Qgrid[I]
+            Qidx = _qp_Q_to_index(q, Nk_tuple, g)
+            results[I] = _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk_tuple;
+                                               return_hamiltonian=return_hamiltonian)
+        end
+        return _qp_pack_results(Qgrid, results; return_hamiltonian=return_hamiltonian)
     end
 
     Qidx = _qp_Q_to_index(Q, Nk_tuple, g)
@@ -521,12 +565,30 @@ function _spectral_function_single(result, omegalims, probe_vector; Nk, eta=0.01
     return spectra
 end
 
+function _spectral_function_multi(result, omegalims, probe_vectors; Nk, eta=0.01)
+    if length(probe_vectors) != length(result.values)
+        error("length(probe_vectors) must be equal to length(result.values).")
+    end
+
+    probes = size(probe_vectors) == size(result.values) ? probe_vectors : reshape(collect(probe_vectors), size(result.values))
+    spectra = zeros(Float64, size(result.values)..., length(omegalims))
+
+    for I in CartesianIndices(result.values)
+        single_result = (values=result.values[I], vectors=result.vectors[I], table=result.table[I])
+        spectra[Tuple(I)..., :] = _spectral_function_single(single_result, omegalims, probes[I]; Nk=Nk, eta=eta)
+    end
+
+    return spectra
+end
+
 """
     spectral_function(result, omegalims, probe_vector; Nk, eta=0.01)
     spectral_function(results, omegalims, probe_vectors; Nk, eta=0.01)
 
 Compute the spectral function from quasiparticle eigenvalues/eigenvectors and a
-probe coefficient vector.
+probe coefficient vector. For multi-momentum results returned by
+`quasiparticle()`, `probe_vector` should be a collection of probe vectors with
+the same shape or length as `result.values`.
 
 The probe vector is usually produced by
 
@@ -542,6 +604,9 @@ The momentum-sum normalization is included internally as
 `result.table`.
 """
 function spectral_function(result::NamedTuple, omegalims, probe_vector; Nk, eta=0.01)
+    if _qp_is_multi_result(result)
+        return _spectral_function_multi(result, omegalims, probe_vector; Nk=Nk, eta=eta)
+    end
     return _spectral_function_single(result, omegalims, probe_vector; Nk=Nk, eta=eta)
 end
 

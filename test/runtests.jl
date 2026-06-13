@@ -34,4 +34,20 @@ using Quasiparticle
 
     @test length(spectra) == 20
     @test all(isfinite, spectra)
+
+    Qs = 0:Nb
+    magnons = quasiparticle(1, 1, 1, Qs, energies, E, S; dim=1, Nk=(Nb,))
+    @test size(magnons.values) == (Nb + 1,)
+    @test length(magnons.values[1]) == Nb
+    @test size(magnons.vectors) == size(magnons.values)
+    @test size(magnons.table) == size(magnons.values)
+
+    magnon_probes = [
+        probe(q, table, Umesh; holes=[(r=(0,), sub=1)], electrons=[(r=(0,), sub=1)], dim=1, Nk=(Nb,)) +
+        probe(q, table, Umesh; holes=[(r=(0,), sub=2)], electrons=[(r=(0,), sub=2)], dim=1, Nk=(Nb,))
+        for (q, table) in zip(magnons.Q, magnons.table)
+    ]
+    multi_spectra = spectral_function(magnons, range(-0.5, 4.0, length=20), magnon_probes; Nk=(Nb,), eta=0.03)
+    @test size(multi_spectra) == (Nb + 1, 20)
+    @test all(isfinite, multi_spectra)
 end

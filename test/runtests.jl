@@ -13,7 +13,7 @@ using Quasiparticle
         energies[s,k+1,:], Umesh[s,k+1,:,:] = Tasaki_model(2π * k / Nb, delta; Delta=Delta)
     end
 
-    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+    E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, Nk=(Nb,))
     Q = 2
 
     electron = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))

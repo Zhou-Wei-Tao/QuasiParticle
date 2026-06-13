@@ -236,7 +236,7 @@ function _qp_Q_to_index(Q, Nk, g)
     return Tuple(mod.(qidx, Nk))
 end
 
-function _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk; return_hamiltonian=false)
+function _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk)
     Nmom = prod(Nk)
     table = _qp_basis_table(ne, nh, nband, Qidx, Nk)
     L = length(table)
@@ -289,15 +289,12 @@ function _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk; return_h
     end
 
     values, vectors = eigen(Hermitian(hamiltonian))
-    if return_hamiltonian
-        return (values=values, vectors=vectors, table=table, hamiltonian=hamiltonian)
-    end
     return (values=values, vectors=vectors, table=table)
 end
 
 """
-    quasiparticle(ne, nh, nband, Q, energies, E, S; dim, Nk, g=nothing, return_hamiltonian=false)
-    quasiparticle(ne, nh, nband, Q, energies, Umesh, U; dim, Nk, g=nothing, return_hamiltonian=false)
+    quasiparticle(ne, nh, nband, Q, energies, E, S; dim, Nk, g=nothing)
+    quasiparticle(ne, nh, nband, Q, energies, Umesh, U; dim, Nk, g=nothing)
 
 Compute generic quasiparticle excitations above the flat-band ferromagnetic
 ground state.
@@ -332,13 +329,12 @@ For a collection of momenta, returns a named tuple with `Q`, `values`,
 `vectors`, and `table`, where the shape of `values`, `vectors`, and `table`
 follows the shape of the input momentum grid. For example, along a
 one-dimensional path use `result.values[iq][band]`, while on a two-dimensional
-momentum grid use `result.values[iq1, iq2][band]`. If
-`return_hamiltonian=true`, the returned tuple also includes `hamiltonian`.
+momentum grid use `result.values[iq1, iq2][band]`.
 """
 function quasiparticle(ne, nh, nband, Q, energies,
                        E::AbstractArray{<:Any,3},
                        S::AbstractArray{<:Any,5};
-                       dim, Nk, g=nothing, return_hamiltonian=false)
+                       dim, Nk, g=nothing)
     Nk_tuple = _qp_check_Nk(dim, Nk)
     Nmom = prod(Nk_tuple)
     if ndims(E) != 3 || size(E, 1) != Nmom || size(E, 2) < nband || size(E, 3) < nband
@@ -362,40 +358,31 @@ function quasiparticle(ne, nh, nband, Q, energies,
         values = Array{Vector{Float64}}(undef, size(Qgrid))
         vectors = Array{Matrix{ComplexF64}}(undef, size(Qgrid))
         tables = Array{Dict{Tuple, Int}}(undef, size(Qgrid))
-        hamiltonians = return_hamiltonian ? Array{Matrix{ComplexF64}}(undef, size(Qgrid)) : nothing
 
         for I in CartesianIndices(Qgrid)
             q = Qgrid[I]
             Qidx = _qp_Q_to_index(q, Nk_tuple, g)
-            result = _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk_tuple;
-                                           return_hamiltonian=return_hamiltonian)
+            result = _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk_tuple)
             values[I] = result.values
             vectors[I] = result.vectors
             tables[I] = result.table
-            if return_hamiltonian
-                hamiltonians[I] = result.hamiltonian
-            end
         end
 
         # Store multi-Q results with the same shape as the input Q grid:
         # values[iq][band] along a path, or values[iq1, iq2][band] on a 2D grid.
-        if return_hamiltonian
-            return (Q=Qgrid, values=values, vectors=vectors, table=tables, hamiltonian=hamiltonians)
-        end
         return (Q=Qgrid, values=values, vectors=vectors, table=tables)
     end
 
     Qidx = _qp_Q_to_index(Q, Nk_tuple, g)
-    return _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk_tuple;
-                                 return_hamiltonian=return_hamiltonian)
+    return _quasiparticle_single(ne, nh, nband, Qidx, energies, E, S, Nk_tuple)
 end
 
 function quasiparticle(ne, nh, nband, Q, energies,
                        Umesh::AbstractArray{<:Any,4},
                        U::AbstractVector;
-                       dim, Nk, g=nothing, return_hamiltonian=false)
+                       dim, Nk, g=nothing)
     E, S = _E_and_S(Umesh, U; dim=dim, Nk=Nk)
     return quasiparticle(ne, nh, nband, Q, energies, E, S;
-                         dim=dim, Nk=Nk, g=g, return_hamiltonian=return_hamiltonian)
+                         dim=dim, Nk=Nk, g=g)
 end
 

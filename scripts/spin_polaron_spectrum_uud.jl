@@ -1,4 +1,4 @@
-﻿using LinearAlgebra: eigen, Hermitian
+using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 import Pkg
@@ -19,15 +19,15 @@ function spin_polaron_spectrum_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], displ
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
-    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+    E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, kgrid=(Nb,))
 
     # Spin polaron quasiparticle calculation (two spin-up holes and one spin-down electron)
     spinpolaron_uud_energies = Vector{Float64}[]
     spinpolaron_uud_ωlims = 0:0.001:0.6
     spinpolaron_uud_spectrums = Vector{Float64}[]
     for Q = 0:Nb
-        result = quasiparticle(1, 2, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
-        probe_vector = probe(Q, result.table, Umesh;
+        result = quasiparticle(1, 2, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        probe_vector = probe(result.table, Umesh;
                              holes=[(r=(0,), sub=2), (r=(0,), sub=1)],
                              electrons=[(r=(0,), sub=1)],
                              dim=1, Nk=(Nb,))

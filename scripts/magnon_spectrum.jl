@@ -1,4 +1,4 @@
-﻿using LinearAlgebra: eigen, Hermitian
+using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 import Pkg
@@ -19,12 +19,12 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ)
     end
 
-    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+    E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, kgrid=(Nb,))
 
     # Spin down electron
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        result = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
         spin_down_energies[Q+1] = result.values[1]
     end
 
@@ -40,10 +40,10 @@ function magnon_spectrum( ; Nb=96, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=tru
     onemagnon_spectrums = zeros(Nb + 1, length(onemagnon_ωlims))
 
     for Q = 0:Nb
-        result = quasiparticle(1, 1, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(1, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
         probe_vector =
-            probe(Q, result.table, Umesh; holes=[(r=(0,), sub=1)], electrons=[(r=(0,), sub=1)], dim=1, Nk=(Nb,)) +
-            probe(Q, result.table, Umesh; holes=[(r=(0,), sub=2)], electrons=[(r=(0,), sub=2)], dim=1, Nk=(Nb,))
+            probe(result.table, Umesh; holes=[(r=(0,), sub=1)], electrons=[(r=(0,), sub=1)], dim=1, Nk=(Nb,)) +
+            probe(result.table, Umesh; holes=[(r=(0,), sub=2)], electrons=[(r=(0,), sub=2)], dim=1, Nk=(Nb,))
         onemagnon_energies[Q+1,:] = result.values
         onemagnon_spectrums[Q+1,:] = spectral_function(result, onemagnon_ωlims, probe_vector; Nk=(Nb,), eta=0.003)
     end

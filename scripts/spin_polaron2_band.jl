@@ -1,4 +1,4 @@
-﻿using LinearAlgebra: eigen, Hermitian
+using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 import Pkg
@@ -19,12 +19,12 @@ function spin_polaron2_band( ; Nb=24, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
-    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+    E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, kgrid=(Nb,))
 
     # Spin down electron
     spin_down2_energies = zeros(Nb + 1, 2)
     for Q = 0:Nb
-        result = quasiparticle(1, 0, 2, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(1, 0, 2, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
         spin_down2_energies[Q+1,:] = result.values
     end
 
@@ -32,7 +32,7 @@ function spin_polaron2_band( ; Nb=24, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=
     onemagnon2_energies = zeros(Nb + 1, 2Nb)
 
     for Q = 0:Nb
-        result = quasiparticle(1, 1, 2, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(1, 1, 2, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
         onemagnon2_energies[Q+1,:] = result.values
     end
 
@@ -61,7 +61,7 @@ function spin_polaron2_band( ; Nb=24, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=
     spinpolaron2_udd_energies = Vector{Float64}[]
 
     for Q = 0:Nb
-        result = quasiparticle(2, 1, 2, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(2, 1, 2, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
         push!(spinpolaron2_udd_energies, result.values)
     end
 

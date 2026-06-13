@@ -1,4 +1,4 @@
-﻿using LinearAlgebra: eigen, Hermitian
+using LinearAlgebra: eigen, Hermitian
 using LaTeXStrings
 import PythonPlot as plt
 import Pkg
@@ -19,12 +19,12 @@ function magnon_band( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
         energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
     end
 
-    E, S = _E_and_S(Umesh, U; dim=1, Nk=(Nb,))
+    E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, kgrid=(Nb,))
 
     # Spin down electron
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        result = quasiparticle(1, 0, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
         spin_down_energies[Q+1] = result.values[1]
     end
 
@@ -38,7 +38,7 @@ function magnon_band( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_fig=true)
     onemagnon_energies = zeros(Nb + 1, Nb)
 
     for Q = 0:Nb
-        result = quasiparticle(1, 1, 1, Q, energies, E, S; dim=1, Nk=(Nb,))
+        result = quasiparticle(1, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
         onemagnon_energies[Q+1,:] = result.values
     end
 

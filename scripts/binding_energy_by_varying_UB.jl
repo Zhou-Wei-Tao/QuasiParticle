@@ -26,7 +26,7 @@ for (i, U₂) in enumerate(U₂lims)
     # Spin down electron
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         spin_down_energies[Q+1] = result.values[1]
     end
 
@@ -34,7 +34,7 @@ for (i, U₂) in enumerate(U₂lims)
     onemagnon_energies = zeros(Nb + 1, Nb)
 
     for Q = 0:Nb
-        result = quasiparticle(1, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(1, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         onemagnon_energies[Q+1,:] = result.values
     end
 
@@ -49,7 +49,7 @@ for (i, U₂) in enumerate(U₂lims)
     spinpolaron_udd_minimum = []
 
     for Q = 0:Nb
-        result = quasiparticle(2, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(2, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         push!(spinpolaron_udd_minimum, result.values[1])
     end
 

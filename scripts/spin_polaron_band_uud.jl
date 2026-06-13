@@ -30,7 +30,7 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     # Spin down electron
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         spin_down_energies[Q+1] = result.values[1]
     end
 
@@ -38,7 +38,7 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     onemagnon_energies = zeros(Nb + 1, Nb)
 
     for Q = 0:Nb
-        result = quasiparticle(1, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(1, 1, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         onemagnon_energies[Q+1,:] = result.values
     end
 
@@ -67,7 +67,7 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     spinpolaron_uud_energies = Vector{Float64}[]
 
     for Q = 0:Nb
-        result = quasiparticle(1, 2, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(1, 2, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         push!(spinpolaron_uud_energies, result.values)
     end
 

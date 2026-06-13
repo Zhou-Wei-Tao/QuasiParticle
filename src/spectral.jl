@@ -30,7 +30,7 @@ function _probe_hole_element(op, ik, Umesh, kgrid)
 end
 
 """
-    probe(table, Umesh; holes, electrons, dim, Nk)
+    probe(table, Umesh; holes, electrons, dim, kgrid)
 
 Project an ordered real-space composite probe operator into the canonical
 many-body basis stored in `table`. The return value is a vector whose `idx`-th
@@ -51,21 +51,21 @@ A = 1; B = 2
 p = probe(table, Umesh;
           holes=[],
           electrons=[(r=(0,), sub=A)],
-          dim=1, Nk=(Nb,))
+          dim=1, kgrid=(Nb,))
 
 # Same-cell magnon summed over A and B.
-p = probe(table, Umesh; holes=[(r=(0,), sub=A)], electrons=[(r=(0,), sub=A)], dim=1, Nk=(Nb,)) +
-    probe(table, Umesh; holes=[(r=(0,), sub=B)], electrons=[(r=(0,), sub=B)], dim=1, Nk=(Nb,))
+p = probe(table, Umesh; holes=[(r=(0,), sub=A)], electrons=[(r=(0,), sub=A)], dim=1, kgrid=(Nb,)) +
+    probe(table, Umesh; holes=[(r=(0,), sub=B)], electrons=[(r=(0,), sub=B)], dim=1, kgrid=(Nb,))
 
 # UDD spin polaron: c†_{A↓} c†_{B↓} c_{A↑}.
 p = probe(table, Umesh;
           holes=[(r=(0,), sub=A)],
           electrons=[(r=(0,), sub=A), (r=(0,), sub=B)],
-          dim=1, Nk=(Nb,))
+          dim=1, kgrid=(Nb,))
 ```
 """
-function probe(table, Umesh; holes, electrons, dim, Nk)
-    kgrid = _qp_check_kgrid(dim, Nk)
+function probe(table, Umesh; holes, electrons, dim, kgrid)
+    kgrid = _qp_check_kgrid(dim, kgrid)
     holes = collect(holes)
     electrons = collect(electrons)
     nh = length(holes)
@@ -99,7 +99,7 @@ function probe(table, Umesh; holes, electrons, dim, Nk)
 end
 
 """
-    spectral_function(result, omegalims, probe_vector; Nk, eta=0.01)
+    spectral_function(result, omegalims, probe_vector; kgrid, eta=0.01)
 
 Compute the spectral function from quasiparticle eigenstates and a probe
 coefficient vector.
@@ -108,17 +108,17 @@ For a single total momentum, `result` is the named tuple returned by
 `quasiparticle()` with fields `(values, vectors, table)`, and `probe_vector` is
 usually produced by
 
-    p = probe(result.table, Umesh; holes=..., electrons=..., dim=dim, Nk=Nk)
+    p = probe(result.table, Umesh; holes=..., electrons=..., dim=dim, kgrid=kgrid)
 
 For multiple total momenta, `result` has fields `(q, values, vectors, table)`,
 and `probe_vector` should be a collection of probe vectors with the same shape
 or length as `result.values`.
 
 The momentum-sum normalization is included internally as
-`1 / prod(Nk)^(ne + nh - 1)`, where `ne` and `nh` are inferred from
+`1 / prod(kgrid)^(ne + nh - 1)`, where `ne` and `nh` are inferred from
 `result.table`.
 """
-function spectral_function(result::NamedTuple{(:values, :vectors, :table)}, omegalims, probe_vector; Nk, eta=0.01)
+function spectral_function(result::NamedTuple{(:values, :vectors, :table)}, omegalims, probe_vector; kgrid, eta=0.01)
     if length(probe_vector) != length(result.table)
         error("length(probe_vector) must be equal to length(result.table).")
     end
@@ -127,7 +127,7 @@ function spectral_function(result::NamedTuple{(:values, :vectors, :table)}, omeg
     basis = first(keys(result.table))
     nh = length(basis[1])
     ne = length(basis[2])
-    prefactor = 1 / prod(Nk)^(nh + ne - 1)
+    prefactor = 1 / prod(kgrid)^(nh + ne - 1)
     spectra = zeros(Float64, length(omegalims))
 
     for (i, omega) in enumerate(omegalims)
@@ -143,7 +143,7 @@ function spectral_function(result::NamedTuple{(:values, :vectors, :table)}, omeg
     return spectra
 end
 
-function spectral_function(result::NamedTuple{(:q, :values, :vectors, :table)}, omegalims, probe_vectors; Nk, eta=0.01)
+function spectral_function(result::NamedTuple{(:q, :values, :vectors, :table)}, omegalims, probe_vectors; kgrid, eta=0.01)
     if length(probe_vectors) != length(result.values)
         error("length(probe_vectors) must be equal to length(result.values).")
     end
@@ -153,7 +153,7 @@ function spectral_function(result::NamedTuple{(:q, :values, :vectors, :table)}, 
 
     for I in CartesianIndices(result.values)
         single_result = (values=result.values[I], vectors=result.vectors[I], table=result.table[I])
-        spectra[Tuple(I)..., :] = spectral_function(single_result, omegalims, probes[I]; Nk=Nk, eta=eta)
+        spectra[Tuple(I)..., :] = spectral_function(single_result, omegalims, probes[I]; kgrid=kgrid, eta=eta)
     end
 
     return spectra

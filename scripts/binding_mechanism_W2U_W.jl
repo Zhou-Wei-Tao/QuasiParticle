@@ -30,14 +30,14 @@ for (i, Δ) in enumerate(Δlims)
     # Calculate the Hartree dispersion and its width
     spin_down_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(1, 0, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         spin_down_energies[Q+1] = result.values[1]
     end
     push!(hartree_dispersions, spin_down_energies)
     push!(hartree_widths, maximum(spin_down_energies) - minimum(spin_down_energies))
 
     # Calculate the binding energy of the spin polaron
-    evl_sp = quasiparticle(2, 1, 1, π, energies, E, S; dim=1, Nk=(Nb,), g=(2π,)).values
+    evl_sp = quasiparticle(2, 1, 1, π, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,)).values
     push!(binding_energies, evl_sp[93] - evl_sp[91])
 end
 

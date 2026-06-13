@@ -240,9 +240,9 @@ function _qp_q_to_index(q, kgrid, g)
 end
 
 """
-    quasiparticle(ne, nh, nband, q, energies, E, S; dim, Nk, g)
-    quasiparticle(ne, nh, nband, qs::AbstractArray, energies, E, S; dim, Nk, g)
-    quasiparticle(ne, nh, nband, q, energies, Umesh, U; dim, Nk, g)
+    quasiparticle(ne, nh, nband, q, energies, E, S; dim, kgrid, g)
+    quasiparticle(ne, nh, nband, qs::AbstractArray, energies, E, S; dim, kgrid, g)
+    quasiparticle(ne, nh, nband, q, energies, Umesh, U; dim, kgrid, g)
 
 Compute generic quasiparticle excitations above the flat-band ferromagnetic
 ground state.
@@ -266,8 +266,8 @@ Arguments:
   reused for all requested total momenta.
 - `U`: on-site Hubbard interaction on each sublattice/orbital.
 - `dim`: momentum-space dimension. This must be provided explicitly.
-- `Nk`: number of momentum grid points along each reciprocal-lattice direction.
-  This must be a Tuple, e.g. `Nk=(48,)` in one dimension and `Nk=(48, 48)` in
+- `kgrid`: number of momentum grid points along each reciprocal-lattice direction.
+  This must be a Tuple, e.g. `kgrid=(48,)` in one dimension and `kgrid=(48, 48)` in
   two dimensions.
 - `g`: reciprocal lattice vectors used to map physical momenta to the
   discrete grid. Use `g=(2π,)` in one dimension and, for example,
@@ -283,8 +283,8 @@ momentum grid use `result.values[iq1, iq2][band]`.
 function quasiparticle(ne, nh, nband, q, energies,
                        E::AbstractArray{<:Any,3},
                        S::AbstractArray{<:Any,5};
-                       dim, Nk, g)
-    kgrid = _qp_check_kgrid(dim, Nk)
+                       dim, kgrid, g)
+    kgrid = _qp_check_kgrid(dim, kgrid)
     Nk = prod(kgrid)
     if ndims(E) != 3 || size(E, 1) != Nk || size(E, 2) < nband || size(E, 3) < nband
         error("E must have shape E[ik, μ, ν], with size(E, 1)=prod(kgrid) and band dimensions at least nband.")
@@ -354,8 +354,8 @@ end
 function quasiparticle(ne, nh, nband, qs::AbstractArray, energies,
                        E::AbstractArray{<:Any,3},
                        S::AbstractArray{<:Any,5};
-                       dim, Nk, g)
-    kgrid = _qp_check_kgrid(dim, Nk)
+                       dim, kgrid, g)
+    kgrid = _qp_check_kgrid(dim, kgrid)
     qgrid = collect(qs)
     values = Array{Vector{Float64}}(undef, size(qgrid))
     vectors = Array{Matrix{ComplexF64}}(undef, size(qgrid))
@@ -363,7 +363,7 @@ function quasiparticle(ne, nh, nband, qs::AbstractArray, energies,
 
     for I in CartesianIndices(qgrid)
         result = quasiparticle(ne, nh, nband, qgrid[I], energies, E, S;
-                              dim=dim, Nk=kgrid, g=g)
+                              dim=dim, kgrid=kgrid, g=g)
         values[I] = result.values
         vectors[I] = result.vectors
         tables[I] = result.table
@@ -377,10 +377,10 @@ end
 function quasiparticle(ne, nh, nband, q, energies,
                        Umesh::AbstractArray{<:Any,4},
                        U::AbstractVector;
-                       dim, Nk, g)
-    kgrid = _qp_check_kgrid(dim, Nk)
+                       dim, kgrid, g)
+    kgrid = _qp_check_kgrid(dim, kgrid)
     E, S = _E_and_S(Umesh, U; dim=dim, kgrid=kgrid)
     return quasiparticle(ne, nh, nband, q, energies, E, S;
-                         dim=dim, Nk=kgrid, g=g)
+                         dim=dim, kgrid=kgrid, g=g)
 end
 

@@ -26,13 +26,13 @@ function spin_polaron_spectrum_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], displ
     spinpolaron_uud_ωlims = 0:0.001:0.6
     spinpolaron_uud_spectrums = Vector{Float64}[]
     for Q = 0:Nb
-        result = quasiparticle(1, 2, 1, 2π * Q / Nb, energies, E, S; dim=1, Nk=(Nb,), g=(2π,))
+        result = quasiparticle(1, 2, 1, 2π * Q / Nb, energies, E, S; dim=1, kgrid=(Nb,), g=(2π,))
         probe_vector = probe(result.table, Umesh;
                              holes=[(r=(0,), sub=2), (r=(0,), sub=1)],
                              electrons=[(r=(0,), sub=1)],
-                             dim=1, Nk=(Nb,))
+                             dim=1, kgrid=(Nb,))
         push!(spinpolaron_uud_energies, result.values)
-        spectrum = spectral_function(result, spinpolaron_uud_ωlims, probe_vector; Nk=(Nb,), eta=0.007)
+        spectrum = spectral_function(result, spinpolaron_uud_ωlims, probe_vector; kgrid=(Nb,), eta=0.007)
         push!(spinpolaron_uud_spectrums, spectrum)
     end
 

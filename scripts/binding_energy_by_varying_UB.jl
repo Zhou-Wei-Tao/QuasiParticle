@@ -12,7 +12,7 @@ energies = zeros(2, Nb, 2)
 Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
 for i = 1:Nb, s = 1:2
     k = (i - 1) * 2π / Nb
-    energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ)
+    energies[s,i,:], Umesh[s,i,:,:] = Tasaki_chain(k, δ)
 end
 
 U₁ = 1

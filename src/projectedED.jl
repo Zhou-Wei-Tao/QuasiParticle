@@ -356,6 +356,11 @@ function quasiparticle(ne, nh, nband, qs::AbstractArray, energies,
                        S::AbstractArray{<:Any,5};
                        dim, kgrid, g)
     kgrid = _qp_check_kgrid(dim, kgrid)
+    if dim > 1 && eltype(qs) <: Number && length(qs) == dim
+        return quasiparticle(ne, nh, nband, Tuple(qs), energies, E, S;
+                             dim=dim, kgrid=kgrid, g=g)
+    end
+
     qgrid = collect(qs)
     values = Array{Vector{Float64}}(undef, size(qgrid))
     vectors = Array{Matrix{ComplexF64}}(undef, size(qgrid))

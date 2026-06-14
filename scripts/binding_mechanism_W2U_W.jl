@@ -23,7 +23,7 @@ for (i, Δ) in enumerate(Δlims)
     Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
     for j = 1:Nb, s = 1:2
         k = (j - 1) * 2π / Nb
-        energies[s,j,:], Umesh[s,j,:,:] = Tasaki_model(k, δ; Delta=Δ)
+        energies[s,j,:], Umesh[s,j,:,:] = Tasaki_chain(k, δ; Delta=Δ)
     end
     E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, kgrid=(Nb,))
 

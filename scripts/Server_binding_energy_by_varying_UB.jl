@@ -19,7 +19,7 @@ end
     
     for i = 1:Nb, s = 1:2
         k = (i - 1) * 2π / Nb
-        energies[s, i, :], Umesh[s, i, :, :] = Tasaki_model(k, delta)
+        energies[s, i, :], Umesh[s, i, :, :] = Tasaki_chain(k, delta)
     end
 
     U₁ = 1.0

@@ -10,7 +10,7 @@ using Quasiparticle
     Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
 
     for s = 1:2, k = 0:Nb-1
-        energies[s,k+1,:], Umesh[s,k+1,:,:] = Tasaki_model(2π * k / Nb, delta; Delta=Delta)
+        energies[s,k+1,:], Umesh[s,k+1,:,:] = Tasaki_chain(2π * k / Nb, delta; Delta=Delta)
     end
 
     E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, kgrid=(Nb,))
@@ -51,4 +51,31 @@ using Quasiparticle
     multi_spectra = spectral_function(magnons, range(-0.5, 4.0, length=20), magnon_probes; kgrid=(Nb,), eta=0.03)
     @test size(multi_spectra) == (Nb + 1, 20)
     @test all(isfinite, multi_spectra)
+end
+
+@testset "Two-dimensional Lieb model" begin
+    kgrid = (2, 2)
+    Nk = prod(kgrid)
+    U = ones(3)
+    energies = zeros(2, Nk, 3)
+    Umesh = zeros(ComplexF64, 2, Nk, 3, 3)
+
+    for i1 = 0:kgrid[1]-1, i2 = 0:kgrid[2]-1, s = 1:2
+        ik = LinearIndices(kgrid)[CartesianIndex(i1 + 1, i2 + 1)]
+        k = [2π * i1 / kgrid[1], 2π * i2 / kgrid[2]]
+        energies[s,ik,:], Umesh[s,ik,:,:] = Lieb(k)
+    end
+
+    active_bands = 2:3
+    active_energies = energies[:, :, active_bands]
+    active_Umesh = Umesh[:, :, :, active_bands]
+
+    E, S = Quasiparticle._E_and_S(active_Umesh, U; dim=2, kgrid=kgrid)
+    g = (2π .* [1.0, 0.0], 2π .* [0.0, 1.0])
+    q = [π, 0.0]
+    magnon = quasiparticle(1, 1, 1, q, active_energies, E, S; dim=2, kgrid=kgrid, g=g)
+
+    @test length(magnon.values) == Nk
+    @test all(isfinite, magnon.values)
+    @test size(Umesh) == (2, Nk, 3, 3)
 end

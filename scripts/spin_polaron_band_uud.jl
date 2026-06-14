@@ -16,7 +16,7 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     Umesh = zeros(ComplexF64, 2, Nb, 2, 2)
     for i = 1:Nb, s = 1:2
         k = (i - 1) * 2π / Nb
-        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_model(k, δ; Delta=Δ)
+        energies[s,i,:], Umesh[s,i,:,:] = Tasaki_chain(k, δ; Delta=Δ)
     end
 
     E, S = Quasiparticle._E_and_S(Umesh, U; dim=1, kgrid=(Nb,))
@@ -24,7 +24,7 @@ function spin_polaron_band_uud( ; Nb=48, δ=1.5, Δ=0.0, U=[1.0, 1.0], display_f
     # Spin up electron
     spin_up_energies = zeros(Nb + 1)
     for Q = 0:Nb
-        spin_up_energies[Q+1] = Tasaki_model(Q * 2π / Nb, δ; Delta=Δ)[1][1]
+        spin_up_energies[Q+1] = Tasaki_chain(Q * 2π / Nb, δ; Delta=Δ)[1][1]
     end
 
     # Spin down electron
